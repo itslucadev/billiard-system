@@ -1,0 +1,3 @@
+STABLE_BALL_COLOR = (0, 255, 0)  # Green
+UNSTABLE_BALL_COLOR = (0, 0, 255)  # Red
+TRAJECTORY_COLOR = (0, 255, 255)  # Cyan

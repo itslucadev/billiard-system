@@ -1,0 +1,13 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Animation media files
+animations/media/
+
+# PyTorch model files
+*.pt
+
+video_results/
+assets/
