@@ -9,5 +9,7 @@ animations/media/
 # PyTorch model files
 *.pt
 
+\.DS_Store
+
 video_results/
 assets/
