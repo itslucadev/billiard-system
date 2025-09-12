@@ -1,0 +1,85 @@
+{
+    "exercise_id": "exercise_003",
+    "name": "Drei Kugeln in einer Reihe",
+    "description": "Drei Kugeln liegen press an der Bande. Alle sollen nacheinander in die gleiche Ecktasche gespielt werden.",
+    "setup": {
+        "balls": [
+            {
+                "id": "ball1",
+                "type": "object",
+                "position": {
+                    "x": 127,
+                    "y": 50
+                }
+            },
+            {
+                "id": "ball2",
+                "type": "object",
+                "position": {
+                    "x": 127,
+                    "y": 63.5
+                }
+            },
+            {
+                "id": "ball3",
+                "type": "object",
+                "position": {
+                    "x": 127,
+                    "y": 77
+                }
+            }
+        ]
+    },
+    "rules": {
+        "cueball_in_hand": true,
+        "cueball_area": {
+            "type": "polygon",
+            "points": [
+                {
+                    "x": 190.5,
+                    "y": 63.5
+                },
+                {
+                    "x": 254,
+                    "y": 63.5
+                },
+                {
+                    "x": 254,
+                    "y": 127
+                },
+                {
+                    "x": 190.5,
+                    "y": 127
+                }
+            ]
+        }
+    },
+    "goals": [
+        [
+            {
+                "type": "pocket",
+                "target_ball": "ball1",
+                "target_pocket": {
+                    "x": 254,
+                    "y": 0
+                }
+            },
+            {
+                "type": "pocket",
+                "target_ball": "ball2",
+                "target_pocket": {
+                    "x": 254,
+                    "y": 0
+                }
+            },
+            {
+                "type": "pocket",
+                "target_ball": "ball3",
+                "target_pocket": {
+                    "x": 254,
+                    "y": 0
+                }
+            }
+        ]
+    ]
+}

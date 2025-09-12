@@ -1,72 +1,111 @@
-import numpy as np
-import cv2
 import glob
-import argparse
+import pickle
+
+import cv2 as cv
+import numpy as np
+
+################ FIND CHESSBOARD CORNERS - OBJECT POINTS AND IMAGE POINTS #############################
+
+chessboardSize = (10, 7)
+frameSize = (1686, 868)
+
 
 # termination criteria
-criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.001)
+criteria = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 30, 0.001)
 
 
-def calibrate(dirpath, prefix, image_format, square_size, width=9, height=6):
-    """ Apply camera calibration operation for images in the given directory path. """
-    # prepare object points, like (0,0,0), (1,0,0), (2,0,0) ....,(8,6,0)
-    objp = np.zeros((height*width, 3), np.float32)
-    objp[:, :2] = np.mgrid[0:width, 0:height].T.reshape(-1, 2)
+# prepare object points, like (0,0,0), (1,0,0), (2,0,0) ....,(6,5,0)
+objp = np.zeros((chessboardSize[0] * chessboardSize[1], 3), np.float32)
+objp[:, :2] = np.mgrid[0 : chessboardSize[0], 0 : chessboardSize[1]].T.reshape(-1, 2)
 
-    objp = objp * square_size
+size_of_chessboard_squares_mm = 20
+objp = objp * size_of_chessboard_squares_mm
 
-    # Arrays to store object points and image points from all the images.
-    objpoints = []  # 3d point in real world space
-    imgpoints = []  # 2d points in image plane.
 
-    if dirpath[-1:] == '/':
-        dirpath = dirpath[:-1]
+# Arrays to store object points and image points from all the images.
+objpoints = []  # 3d point in real world space
+imgpoints = []  # 2d points in image plane.
 
-    images = glob.glob(dirpath+'/' + '*.' + image_format)
 
-    print(f"Found {len(images)} images")
+images = glob.glob("assets/camera-calibration/images/*.png")
 
-    for fname in images:
-        img = cv2.imread(fname)
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+print(f"Found {len(images)} images")
 
-        # Find the chess board corners
-        ret, corners = cv2.findChessboardCorners(gray, (width, height), None)
+if len(images) == 0:
+    print("ERROR: No images found! Cannot calibrate.")
+    exit(1)
 
-        # If found, add object points, image points (after refining them)
-        if ret:
-            objpoints.append(objp)
+for image in images:
+    img = cv.imread(image)
+    gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
 
-            corners2 = cv2.cornerSubPix(gray, corners, (11, 11), (-1, -1), criteria)
-            imgpoints.append(corners2)
+    # Find the chess board corners
+    ret, corners = cv.findChessboardCorners(gray, chessboardSize, None)
 
-            # Draw and display the corners
-            img = cv2.drawChessboardCorners(img, (width, height), corners2, ret)
+    # If found, add object points, image points (after refining them)
+    if ret == True:
+        objpoints.append(objp)
+        corners2 = cv.cornerSubPix(gray, corners, (11, 11), (-1, -1), criteria)
+        imgpoints.append(corners)
 
-    ret, mtx, dist, rvecs, tvecs = cv2.calibrateCamera(objpoints, imgpoints, gray.shape[::-1], None, None)
+        # Draw and display the corners
+        # cv.drawChessboardCorners(img, chessboardSize, corners2, ret)
+        # cv.imshow("img", img)
+        # cv.waitKey(1000)
 
-    return [ret, mtx, dist, rvecs, tvecs]
-def save_coefficients(mtx, dist, path):
-    """ Save the camera matrix and the distortion coefficients to given path/file. """
-    cv_file = cv2.FileStorage(path, cv2.FILE_STORAGE_WRITE)
-    cv_file.write("K", mtx)
-    cv_file.write("D", dist)
-    # note you *release* you don't close() a FileStorage object
-    cv_file.release()
-def load_coefficients(path):
-    """ Loads camera matrix and distortion coefficients. """
-    # FILE_STORAGE_READ
-    cv_file = cv2.FileStorage(path, cv2.FILE_STORAGE_READ)
 
-    # note we also have to specify the type to retrieve other wise we only get a
-    # FileNode object back instead of a matrix
-    camera_matrix = cv_file.getNode("K").mat()
-    dist_matrix = cv_file.getNode("D").mat()
+cv.destroyAllWindows()
 
-    cv_file.release()
-    return [camera_matrix, dist_matrix]
+############## CALIBRATION #######################################################
 
-if __name__ == "__main__":
-    ret, mtx, dist, rvecs, tvecs = calibrate("camera-calibration/table_images", "", "png", 0.02, 10, 7)
-    save_coefficients(mtx, dist, "camera-calibration/camera_calibration.yml")
-    print("Calibration is finished. RMS: ", ret)
+ret, cameraMatrix, dist, rvecs, tvecs = cv.calibrateCamera(
+    objpoints, imgpoints, frameSize, None, None
+)
+
+# Save the camera calibration result for later use (we won't worry about rvecs / tvecs)
+pickle.dump((cameraMatrix, dist), open("camera-calibration/calibration.pkl", "wb"))
+pickle.dump(cameraMatrix, open("camera-calibration/cameraMatrix.pkl", "wb"))
+pickle.dump(dist, open("camera-calibration/dist.pkl", "wb"))
+
+
+############## UNDISTORTION #####################################################
+
+img = cv.imread("assets/table-8-ball-racked.png")
+h, w = img.shape[:2]
+newCameraMatrix, roi = cv.getOptimalNewCameraMatrix(
+    cameraMatrix, dist, (w, h), 1, (w, h)
+)
+
+
+# Undistort
+dst = cv.undistort(img, cameraMatrix, dist, None, newCameraMatrix)
+
+# crop the image
+x, y, w, h = roi
+dst = dst[y : y + h, x : x + w]
+cv.imwrite("table_undistorted.png", dst)
+
+
+# Undistort with Remapping
+mapx, mapy = cv.initUndistortRectifyMap(
+    cameraMatrix, dist, None, newCameraMatrix, (w, h), 5
+)
+dst = cv.remap(img, mapx, mapy, cv.INTER_LINEAR)
+
+# crop the image
+x, y, w, h = roi
+dst = dst[y : y + h, x : x + w]
+cv.imwrite("table_undistorted_remapped.png", dst)
+
+
+# Reprojection Error
+mean_error = 0
+
+for i in range(len(objpoints)):
+    imgpoints2, _ = cv.projectPoints(
+        objpoints[i], rvecs[i], tvecs[i], cameraMatrix, dist
+    )
+    error = cv.norm(imgpoints[i], imgpoints2, cv.NORM_L2) / len(imgpoints2)
+    mean_error += error
+
+print("total error: {}".format(mean_error / len(objpoints)))

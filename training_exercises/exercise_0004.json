@@ -1,0 +1,86 @@
+{
+    "exercise_id": "exercise_004",
+    "name": "Drei Kugeln Ball in Hand",
+    "description": "Ball in Hand. Drei Kugeln sollen nacheinander in definierte Taschen gespielt werden. Positionsbereiche sind optional.",
+    "setup": {
+        "balls": [
+            {
+                "id": "ball1",
+                "type": "object",
+                "position": {
+                    "x": 50,
+                    "y": 50
+                }
+            },
+            {
+                "id": "ball2",
+                "type": "object",
+                "position": {
+                    "x": 127,
+                    "y": 63.5
+                }
+            },
+            {
+                "id": "ball3",
+                "type": "object",
+                "position": {
+                    "x": 200,
+                    "y": 100
+                }
+            }
+        ]
+    },
+    "rules": {
+        "cueball_in_hand": true
+    },
+    "goals": [
+        [
+            {
+                "type": "pocket",
+                "target_ball": "ball1",
+                "target_pocket": {
+                    "x": 254,
+                    "y": 0
+                }
+            },
+            {
+                "type": "position",
+                "target_ball": "cue",
+                "optional": true,
+                "area": {
+                    "type": "circle",
+                    "x": 60,
+                    "y": 60,
+                    "radius": 5
+                }
+            },
+            {
+                "type": "pocket",
+                "target_ball": "ball2",
+                "target_pocket": {
+                    "x": 127,
+                    "y": 127
+                }
+            },
+            {
+                "type": "position",
+                "target_ball": "cue",
+                "optional": true,
+                "area": {
+                    "type": "circle",
+                    "x": 130,
+                    "y": 70,
+                    "radius": 5
+                }
+            },
+            {
+                "type": "pocket",
+                "target_ball": "ball3",
+                "target_pocket": {
+                    "x": 0,
+                    "y": 127
+                }
+            }
+        ]
+    ]
+}

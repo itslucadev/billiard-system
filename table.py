@@ -67,6 +67,22 @@ class Table:
 
         return frame[y_min:y_max, x_min:x_max]
 
+    def get_table_bounds(self):
+        """Get table bounds as (width, height) after cropping"""
+        if not self.is_ready():
+            return None
+
+        x_coords = [pt[0] for pt in self.table_points]
+        y_coords = [pt[1] for pt in self.table_points]
+
+        x_min, x_max = int(min(x_coords)), int(max(x_coords))
+        y_min, y_max = int(min(y_coords)), int(max(y_coords))
+
+        width = x_max - x_min
+        height = y_max - y_min
+
+        return (width, height)
+
     def update_frame(self, frame):
         self.reference_frame = frame
         hsv = cv.cvtColor(frame, cv.COLOR_BGR2HSV)
@@ -129,14 +145,24 @@ class Table:
     def detect_balls(self, current_warped_frame) -> List[Tuple[int, int, int]]:
         assert self.is_ready_for_detection()
 
-        # Downsample both frames
-        warped_small = cv.pyrDown(self.warped_frame)
-        current_small = cv.pyrDown(current_warped_frame)
+        DOWNSAMPLE = True
 
-        # cv.imshow("warped_small", warped_small)
-        # cv.imshow("current_small", current_small)
+        if DOWNSAMPLE:
+            # Downsample both frames
+            warped = cv.pyrDown(self.warped_frame)
+            current = cv.pyrDown(current_warped_frame)
+            copy_frame = current.copy()
+            scale_factor = 2
+        else:
+            warped = self.warped_frame
+            current = current_warped_frame
+            copy_frame = current.copy()
+            scale_factor = 1
 
-        diff = cv.absdiff(warped_small, current_small)
+        # cv.imshow("warped_small", warped)
+        # cv.imshow("current_small", current)
+
+        diff = cv.absdiff(warped, current)
         # cv.imshow("diff", diff)
         gray = cv.cvtColor(diff, cv.COLOR_BGR2GRAY)
         # cv.imshow("gray", gray)
@@ -148,35 +174,42 @@ class Table:
         thresh = cv.morphologyEx(thresh, cv.MORPH_CLOSE, kernel)
 
         # cv.imshow("thresh", thresh)
-        contours, _ = cv.findContours(thresh, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
+        contours, _ = cv.findContours(thresh, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_NONE)
 
         circles = []
 
         for contour in contours:
-            # cv.drawContours(current_small, [contour], -1, (0, 0, 255), 3)
+            # cv.drawContours(copy_frame, [contour], -1, (0, 0, 255), 3)
             area = cv.contourArea(contour)
 
-            # Exclude small artifacts (adjusted for downsampled image)
-            if area < 750:  # 3000 / 4
+            # Exclude small artifacts
+            min_area = 750 if DOWNSAMPLE else 3000
+            if area < min_area:
                 continue
 
-            # Exclude contours that touch image edges
             x, y, w, h = cv.boundingRect(contour)
-            # cv.rectangle(current_small, (x, y), (x + w, y + h), (255, 0, 0), 2)
+            cv.rectangle(copy_frame, (x, y), (x + w, y + h), (255, 0, 0), 2)
 
-            height, width = current_small.shape[:2]
+            height, width = current.shape[:2]
+            # Exclude contours that touch image edges
             if x <= 0 or y <= 0 or (x + w) >= width or (y + h) >= height:
                 continue
-
-            # cv.drawContours(current_small, [contour], -1, (0, 0, 255), 3)
 
             (cx, cy), radius = cv.minEnclosingCircle(contour)
             circle_area = np.pi * radius**2
 
-            if abs(area - circle_area) / circle_area < 0.3:
-                # cv.circle(current_small, (int(x), int(y)), int(radius), (0, 0, 255), 3)
-                # Scale back to original size
-                circles.append((cx * 2, cy * 2, radius * 2))
+            if abs(area - circle_area) / circle_area < 0.25:
+                cv.circle(
+                    copy_frame,
+                    (int(x) * scale_factor, int(y) * scale_factor),
+                    int(radius) * scale_factor,
+                    (0, 0, 255),
+                    3,
+                )
+                # Scale back to original size if downsampled
+                circles.append(
+                    (cx * scale_factor, cy * scale_factor, radius * scale_factor)
+                )
                 continue
 
             # Need at least 5 points for ellipse fitting
@@ -187,8 +220,9 @@ class Table:
 
                     ellipse_area = np.pi * (major_axis / 2) * (minor_axis / 2)
 
-                    # Check if ellipse fits the contour reasonably well (adjusted threshold)
-                    if abs(area - ellipse_area) < 250:  # 1000 / 4
+                    # Check if ellipse fits the contour reasonably well
+                    ellipse_threshold = 500 if DOWNSAMPLE else 1000
+                    if abs(area - ellipse_area) < ellipse_threshold:
                         aspect_ratio = max(major_axis, minor_axis) / min(
                             major_axis, minor_axis
                         )
@@ -197,10 +231,16 @@ class Table:
                         if aspect_ratio <= 2.0:
                             # Use equivalent radius for consistent tracking
                             equiv_radius = np.sqrt(area / np.pi)
-                            # Scale back to original size
-                            circles.append((ex * 2, ey * 2, equiv_radius * 2))
+                            # Scale back to original size if downsampled
+                            circles.append(
+                                (
+                                    ex * scale_factor,
+                                    ey * scale_factor,
+                                    equiv_radius * scale_factor,
+                                )
+                            )
 
-                            # cv.ellipse(current_small, ellipse, (0, 255, 0), 2)
+                            cv.ellipse(copy_frame, ellipse, (0, 255, 0), 2)
                             continue
                 except cv.error:
                     pass
@@ -211,24 +251,35 @@ class Table:
                 continue
 
             balls_blur = cv.GaussianBlur(roi, (9, 9), 1.5)
+
+            # Adjust Hough parameters based on downsampling
+            min_dist = 25 if DOWNSAMPLE else 50
+            min_radius = 15 if DOWNSAMPLE else 35
+            max_radius = 30 if DOWNSAMPLE else 45
+
             roi_circles = cv.HoughCircles(
                 balls_blur,
                 cv.HOUGH_GRADIENT,
                 dp=2,
-                minDist=25,  # 50 / 2
+                minDist=min_dist,
                 param1=30,
                 param2=40,
-                minRadius=15,  # 30 / 2
-                maxRadius=28,  # 45 / 2
+                minRadius=min_radius,
+                maxRadius=max_radius,
             )
 
             if roi_circles is not None:
                 roi_circles = np.round(roi_circles[0, :]).astype("int")
                 for cx, cy, r in roi_circles:
-                    # Adjust coordinates back to full image and scale up
-                    global_x, global_y = (cx + x) * 2, (cy + y) * 2
-                    circles.append((global_x, global_y, r * 2))
+                    # Adjust coordinates back to full image and scale up if downsampled
+                    global_x, global_y = (
+                        (cx + x) * scale_factor,
+                        (cy + y) * scale_factor,
+                    )
+                    circles.append((global_x, global_y, r * scale_factor))
 
-                    # cv.circle(current_small, (cx + x, cy + y), r, (0, 255, 0), 2)
+                    cv.circle(copy_frame, (cx + x, cy + y), r, (0, 255, 0), 2)
+
+        cv.imshow("copy_frame", copy_frame)
 
         return circles if circles else []

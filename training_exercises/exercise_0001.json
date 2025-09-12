@@ -1,0 +1,66 @@
+{
+    "exercise_id": "exercise_001",
+    "name": "Gerade Stoßen",
+    "description": "Weiße Kugel soll mittig entlang der langen Seite des Tisches über den Tisch gespielt werden, zwischen den Hinderniskugeln durch, kurze Bande berühren und wieder zurück in eine Positionsarea.",
+    "setup": {
+        "balls": [
+            {
+                "id": "cue",
+                "type": "cueball",
+                "position": {
+                    "x": 60,
+                    "y": 123.5
+                }
+            },
+            {
+                "id": "ball1",
+                "type": "extra",
+                "position": {
+                    "x": 50,
+                    "y": 117.78
+                }
+            },
+            {
+                "id": "ball2",
+                "type": "extra",
+                "position": {
+                    "x": 50,
+                    "y": 129.22
+                }
+            }
+        ]
+    },
+    "goals": [
+        [
+            {
+                "type": "path",
+                "constraints": [
+                    {
+                        "type": "no_contact",
+                        "targets": [
+                            "ball1",
+                            "ball2"
+                        ]
+                    },
+                    {
+                        "type": "contact",
+                        "sides": [
+                            "bottom_short_rail"
+                        ]
+                    }
+                ]
+            },
+            {
+                "type": "position",
+                "target_ball": "cue",
+                "area": {
+                    "type": "rectangle",
+                    "x": 0,
+                    "y": 35,
+                    "width": 60,
+                    "height": 30
+                }
+            }
+        ]
+    ]
+}

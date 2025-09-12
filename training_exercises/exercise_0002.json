@@ -1,0 +1,76 @@
+{
+    "exercise_id": "exercise_002",
+    "name": "Wichtige letzte Position",
+    "description": "Weiße Kugel muss erste Kugel versenken und anschließend Position auf die letzte spielen und versenken",
+    "setup": {
+        "balls": [
+            {
+                "id": "cue",
+                "type": "cueball",
+                "position": {
+                    "x": 222.25,
+                    "y": 31.75
+                }
+            },
+            {
+                "id": "ball1",
+                "type": "object",
+                "position": {
+                    "x": 250,
+                    "y": 123.5
+                }
+            },
+            {
+                "id": "ball2",
+                "type": "object",
+                "position": {
+                    "x": 63.5,
+                    "y": 123.5
+                }
+            }
+        ]
+    },
+    "goals": [
+        [
+            {
+                "type": "pocket",
+                "target_ball": "ball1"
+            },
+            {
+                "type": "no_contact",
+                "targets": [
+                    "ball2"
+                ]
+            },
+            {
+                "type": "position",
+                "target_ball": "cueball",
+                "area": {
+                    "type": "polygon",
+                    "points": [
+                        {
+                            "x": 65,
+                            "y": 5
+                        },
+                        {
+                            "x": 65,
+                            "y": 55
+                        },
+                        {
+                            "x": 70,
+                            "y": 60
+                        },
+                        {
+                            "x": 155,
+                            "y": 5
+                        }
+                    ]
+                }
+            }
+        ],
+        {
+            "type": "pocket",
+            "target_ball": "ball2"
+        }
+    ]
+}
