@@ -224,7 +224,7 @@ def main():
         # Add keybinding text to all views
         add_keybind_text(result)
 
-        cv.imshow(window_name, result)
+        # cv.imshow(window_name, result)
 
         key = cv.waitKey(0)
         if key in [ord("q"), ord("Q"), 27]:  # 27 = ESC

@@ -11,6 +11,7 @@ import cv2 as cv
 import numpy as np
 import supervision as sv
 from sklearn.cluster import KMeans
+from deep_sort.detection import Detection as DSDetection
 
 # Global variables to cache calibration data
 _camera_matrix = None
@@ -19,6 +20,30 @@ _new_camera_matrix = None
 _mapx = None
 _mapy = None
 _roi = None
+
+
+COLORS = {
+    "yellow": (0, 255, 255),
+    "red": (0, 0, 255),
+    "green": (0, 255, 0),
+    "blue": (255, 0, 0),
+    "purple": (128, 0, 128),
+    "orange": (0, 165, 255),
+    "brown": (102, 51, 0),
+    "black": (0, 0, 0),
+    "white": (255, 255, 255),
+}
+
+def get_color_limits(color: str):
+    c = np.uint8([[COLORS[color]]])
+    hsv = cv.cvtColor(c, cv.COLOR_BGR2HSV)
+
+
+    lower_threshold = np.array([max(hsv[0][0][0] - 10, 0), 100, 100])
+    upper_threshold = np.array([min(hsv[0][0][0] + 10, 255), 255, 255])
+
+
+    return lower_threshold, upper_threshold
 
 
 def _load_calibration_data():
@@ -91,35 +116,123 @@ def get_undistorted_remapped_frame(frame: np.ndarray) -> np.ndarray:
 
 
 def convert_to_supervision_detections(
-    detected_balls: List[Tuple[int, int, int]],
+    detected_balls: List[Tuple[int, int, int, str]],
 ) -> sv.Detections:
     """Convert ball detections from (cx, cy, radius) tuples to supervision Detections format."""
     if not detected_balls:
         return sv.Detections.empty()
 
     xyxy = []
-    confidence = []
+
     class_id = []
     radii = []
 
-    for cx, cy, radius in detected_balls:
+    for cx, cy, radius, class_name in detected_balls:
         x1 = max(0, int(cx - radius))
         y1 = max(0, int(cy - radius))
         x2 = int(cx + radius)
         y2 = int(cy + radius)
 
         xyxy.append([x1, y1, x2, y2])
-        confidence.append(1.0)
-        class_id.append(0)
+
+        class_id.append(class_name)
         radii.append(radius)
 
     return sv.Detections(
         xyxy=np.array(xyxy),
         class_id=np.array(class_id),
-        confidence=np.array(confidence),
+
         data={"radius": np.array(radii)},
     )
 
+
+def supervision_to_deepsort(
+    detections: sv.Detections, frame_size: Optional[Tuple[int, int]] = None
+):
+    if detections is None or len(detections) == 0:
+        return []
+
+    xyxy = detections.xyxy if hasattr(detections, "xyxy") else None
+    if xyxy is None or len(xyxy) == 0:
+        return []
+
+    if frame_size is None:
+        frame_h, frame_w = 1.0, 1.0
+    else:
+        frame_h, frame_w = float(frame_size[0]), float(frame_size[1])
+
+
+    class_ids = detections.class_id if hasattr(detections, "class_id") else None
+    radii = None
+    if hasattr(detections, "data") and isinstance(detections.data, dict):
+        if "radius" in detections.data:
+            radii = detections.data["radius"]
+    ds_list = []
+    for i in range(len(xyxy)):
+        x1, y1, x2, y2 = xyxy[i]
+        w = max(0.0, float(x2 - x1))
+        h = max(0.0, float(y2 - y1))
+        tlwh = np.array([float(x1), float(y1), w, h], dtype=np.float64)
+        feature = np.array(
+            [
+                tlwh[0] / frame_w,
+                tlwh[1] / frame_h,
+                tlwh[2] / frame_w,
+                tlwh[3] / frame_h,
+            ],
+            dtype=np.float32,
+        )
+        class_id = None
+        if class_ids is not None:
+            class_id = class_ids[i]
+        radius = None
+        if radii is not None:
+            radius = float(radii[i])
+
+        ds_list.append(DSDetection(tlwh, float(1), feature, class_id=class_id, radius=radius))
+
+    return ds_list
+
+
+def deepsort_to_supervision(
+    tracks,
+    require_confirmed: bool = True,
+    require_fresh: bool = True,
+) -> sv.Detections:
+    xyxy_tracks = []
+    tracker_ids = []
+    class_ids = []
+    radii = []
+
+    for track in tracks:
+        if require_confirmed and not track.is_confirmed():
+            continue
+        if require_fresh and getattr(track, "time_since_update", 0) > 0:
+            continue
+        tlwh = track.to_tlwh()
+        x1, y1, w, h = tlwh
+        x2 = x1 + w
+        y2 = y1 + h
+        xyxy_tracks.append([x1, y1, x2, y2])
+        tracker_ids.append(int(track.track_id))
+        track_class = getattr(track, "class_id", None)
+        class_ids.append(track_class if track_class is not None else "unknown")
+        # Optional radius
+        radii.append(getattr(track, "radius", None))
+
+    if len(xyxy_tracks) == 0:
+        return sv.Detections.empty()
+
+    # Supervision supports class_id arbitrary dtype; keep as numpy array
+    dets = sv.Detections(
+        xyxy=np.asarray(xyxy_tracks, dtype=np.float32),
+        class_id=np.asarray(class_ids, dtype=object),
+    )
+    dets.tracker_id = np.asarray(tracker_ids, dtype=int)
+    # Attach radius back into data if any non-None present
+    if any(r is not None for r in radii):
+        dets.data = {**getattr(dets, 'data', {}), "radius": np.asarray(radii, dtype=object)}
+    return dets
 
 def format_ball_label(class_name):
     if class_name.startswith("ball_"):
@@ -133,7 +246,7 @@ def format_ball_label(class_name):
     return class_name
 
 
-def find_dominant_color(image, n_clusters=3):
+def find_dominant_hsv(image, n_clusters=3):
     """
     Find the dominant color in an image using KMeans clustering
 
@@ -156,9 +269,9 @@ def find_dominant_color(image, n_clusters=3):
     # Find cluster with most pixels
     counts = np.bincount(kmeans.labels_)
     dominant_idx = np.argmax(counts)
-    dominant_hue = kmeans.cluster_centers_[dominant_idx][0]
+    dominant_hsv = kmeans.cluster_centers_[dominant_idx]
 
-    return dominant_hue
+    return dominant_hsv
 
 
 def gradient(line):

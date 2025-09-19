@@ -5,6 +5,9 @@ import cv2 as cv
 import numpy as np
 import supervision as sv
 
+import logging
+
+logger = logging.getLogger(__name__)
 
 class HitDetection:
     def __init__(self, table=None):
@@ -88,17 +91,15 @@ class HitDetection:
         ):
             return hits
 
-        # Detect ball-to-ball collisions
         ball_hits = self._detect_ball_to_ball_collisions(current_detections, frame_num)
-        hits.extend(ball_hits)
-
-        # Detect ball-to-cushion collisions
         cushion_hits = self._detect_ball_to_cushion_collisions(
             current_detections, frame_num
         )
-        hits.extend(cushion_hits)
+        hits.extend(ball_hits + cushion_hits)
 
+        # Simulate hits (IMPORTANT)
         for _ in hits:
+            logger.info(f"Simulating hit for frame {frame_num}")
             self.simulate_hit(current_detections, detections_history, frame_num)
 
         return hits
@@ -123,7 +124,7 @@ class HitDetection:
         print(
             f"Detections history: {detections_history} length: {len(detections_history)}"
         )
-        # Draw historical detections as white circles
+
         for detections in detections_history:
             if detections is None or len(detections) == 0:
                 continue
@@ -152,6 +153,12 @@ class HitDetection:
                 (0, 255, 0),
                 3,
             )
+
+        # Draw lines between the ball history of the ball with class_id "white" and the current ball
+        for i in range(len(current_detections)):
+            if current_detections.class_id[i] == "white":
+                for pos in self.ball_positions_history[current_detections.tracker_id[i]]:
+                    cv.line(sim_frame, (int(pos[0]), int(pos[1])), (int(curr_pos[0]), int(curr_pos[1])), (255, 255, 255), 2)
 
         filename = f"hit_detections/frame_{frame_num:06d}.png"
         cv.imwrite(filename, sim_frame)
