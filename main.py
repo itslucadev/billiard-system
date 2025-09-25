@@ -14,7 +14,7 @@ from utils import convert_to_supervision_detections, get_undistorted_remapped_fr
 SAVE_VIDEO = False
 
 logger = logging.getLogger(__name__)
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 
 
 def process_frame(frame: np.ndarray, index: int) -> np.ndarray:
@@ -53,8 +53,8 @@ def process_frame(frame: np.ndarray, index: int) -> np.ndarray:
 
 
 if __name__ == "__main__":
-    video_name = "5"
-    video_path = f"assets/{video_name}.mp4"
+    video_name = "exercise_0002_fail_missed_ball"
+    video_path = f"assets/!exercises/0002/{video_name}.mp4"
 
     empty_frame = cv.imread("assets/table.png")
     empty_frame = get_undistorted_remapped_frame(empty_frame)
@@ -73,10 +73,10 @@ if __name__ == "__main__":
     assert table.is_ready_for_detection()
 
     video_info = sv.VideoInfo.from_video_path(video_path=video_path)
-    frame_generator = sv.get_video_frames_generator(source_path=video_path, start=600)
+    frame_generator = sv.get_video_frames_generator(source_path=video_path, start=60)
 
     if SAVE_VIDEO:
-        output_path = f"video_results/{video_name}_processed_cosine.mp4"
+        output_path = f"video_results/{video_name}.mp4"
 
         # Use H.264 codec instead of default mp4v for better compatibility
         with sv.VideoSink(

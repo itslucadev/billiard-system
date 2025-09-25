@@ -97,6 +97,9 @@ class HitDetection:
         )
         hits.extend(ball_hits + cushion_hits)
 
+        if len(hits) != 0:
+            logger.info(f"Hits detected and simulating: {hits}")
+
         # Simulate hits (IMPORTANT)
         for _ in hits:
             logger.info(f"Simulating hit for frame {frame_num}")
@@ -121,9 +124,12 @@ class HitDetection:
         width, height = table_bounds
         sim_frame = np.zeros((height, width, 3), dtype=np.uint8)
 
-        print(
+        logger.debug(
             f"Detections history: {detections_history} length: {len(detections_history)}"
         )
+
+        points_with_time = []
+        time_idx = 0
 
         for detections in detections_history:
             if detections is None or len(detections) == 0:
@@ -133,13 +139,17 @@ class HitDetection:
                 pos = self.get_ball_center(i, detections)
                 radius = self.get_ball_radius(i, detections)
 
+                color = (255, 255, 255)
+
                 cv.circle(
                     sim_frame,
                     (int(pos[0]), int(pos[1])),
                     int(radius),
-                    (255, 255, 255),
+                    color,
                     2,
                 )
+                points_with_time.append((float(pos[0]), float(pos[1]), time_idx))
+                time_idx += 1
 
         # Draw current frame detections as green circles
         for i in range(len(current_detections)):
@@ -153,12 +163,38 @@ class HitDetection:
                 (0, 255, 0),
                 3,
             )
+            points_with_time.append((float(curr_pos[0]), float(curr_pos[1]), time_idx))
+            time_idx += 1
 
-        # Draw lines between the ball history of the ball with class_id "white" and the current ball
-        for i in range(len(current_detections)):
-            if current_detections.class_id[i] == "white":
-                for pos in self.ball_positions_history[current_detections.tracker_id[i]]:
-                    cv.line(sim_frame, (int(pos[0]), int(pos[1])), (int(curr_pos[0]), int(curr_pos[1])), (255, 255, 255), 2)
+        if len(points_with_time) > 1:
+            K = len(current_detections) if current_detections is not None else 1
+            K = max(1, min(K, len(points_with_time)))
+
+            Z = np.float32([[p[0], p[1]] for p in points_with_time])
+            criteria = (
+                cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER,
+                10,
+                1.0,
+            )
+
+            compactness, labels, centers = cv.kmeans(
+                Z, K, None, criteria, 10, cv.KMEANS_PP_CENTERS
+            )
+
+            labels = labels.flatten().tolist()
+
+            groups = [[] for _ in range(K)]
+            for idx, lbl in enumerate(labels):
+                x, y, t = points_with_time[idx]
+                groups[lbl].append((t, x, y))
+
+            for g in groups:
+                if len(g) < 2:
+                    continue
+                g.sort(key=lambda e: e[0])
+                pts = np.array([[int(e[1]), int(e[2])] for e in g], dtype=np.int32)
+                pts = pts.reshape((-1, 1, 2))
+                cv.polylines(sim_frame, [pts], False, (0, 0, 255), 2)
 
         filename = f"hit_detections/frame_{frame_num:06d}.png"
         cv.imwrite(filename, sim_frame)

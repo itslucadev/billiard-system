@@ -123,7 +123,7 @@ def convert_to_supervision_detections(
         return sv.Detections.empty()
 
     xyxy = []
-
+    confidences = []
     class_id = []
     radii = []
 
@@ -134,14 +134,14 @@ def convert_to_supervision_detections(
         y2 = int(cy + radius)
 
         xyxy.append([x1, y1, x2, y2])
-
+        confidences.append(1.0)
         class_id.append(class_name)
         radii.append(radius)
 
     return sv.Detections(
         xyxy=np.array(xyxy),
         class_id=np.array(class_id),
-
+        confidence=np.array(confidences),
         data={"radius": np.array(radii)},
     )
 

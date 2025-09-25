@@ -18,12 +18,13 @@ logger = logging.getLogger(__name__)
 class TableState:
     def __init__(self):
         self.current_frame: int = 0
-        self.metric = NearestNeighborDistanceMetric(
-            "cosine", matching_threshold=0.2, budget=300
-        )
-        self.tracker = DeepSortTracker(
-            self.metric, max_iou_distance=0.4, max_age=6000, n_init=3
-        )
+        # self.metric = NearestNeighborDistanceMetric(
+        #     "cosine", matching_threshold=0.2, budget=300
+        # )
+        # self.tracker = DeepSortTracker(
+        #     self.metric, max_iou_distance=0.4, max_age=6000, n_init=3
+        # )
+        self.tracker = sv.ByteTrack()
         self.smoother = sv.DetectionsSmoother()
         self.trajectory_annotator = TrajectoryAnnotator()
         self.circle_annotator = sv.CircleAnnotator(
@@ -53,31 +54,32 @@ class TableState:
                 self.frame_data_history.pop(0)
 
         if detections is None or len(detections) == 0:
-            self.tracker.predict()
+            # self.tracker.predict()
             self.current_detections = sv.Detections.empty()
             return
 
-        frame_h, frame_w = frame_data.shape[0], frame_data.shape[1]
+        # frame_h, frame_w = frame_data.shape[0], frame_data.shape[1]
+        # ds_detections = supervision_to_deepsort(detections, frame_size=(frame_h, frame_w))
+        # if len(ds_detections) == 0:
+        #     self.tracker.predict()
+        #     self.current_detections = sv.Detections.empty()
+        #     return
 
-        ds_detections = supervision_to_deepsort(detections, frame_size=(frame_h, frame_w))
-        if len(ds_detections) == 0:
-            self.tracker.predict()
-            self.current_detections = sv.Detections.empty()
-            return
+        # self.tracker.predict()
+        # self.tracker.update(ds_detections)
 
-        self.tracker.predict()
-        self.tracker.update(ds_detections)
+        detections = self.tracker.update_with_detections(detections)
 
-        # Build Supervision detections from Deep SORT tracks
-        built = deepsort_to_supervision(
-            self.tracker.tracks, require_confirmed=True, require_fresh=True
-        )
+        # # Build Supervision detections from Deep SORT tracks
+        # built = deepsort_to_supervision(
+        #     self.tracker.tracks, require_confirmed=True, require_fresh=True
+        # )
 
-        logger.debug(f"Detections after Deep SORT: {built}, {len(built) if built is not None else 0}")
-        # built = self.smoother.update_with_detections(built)
-        logger.debug(f"Detections after smoother: {built}, {len(built)}")
+        logger.debug(f"Detections after Tracker: {detections}, {len(detections) if detections is not None else 0}")
+        # detections = self.smoother.update_with_detections(detections)
+        logger.debug(f"Detections after smoother: {detections}, {len(detections)}")
 
-        self.current_detections = built
+        self.current_detections = detections
 
     def get_current_detections(self) -> Optional[sv.Detections]:
         """Get current tracked and smoothed detections."""
@@ -105,11 +107,11 @@ class TableState:
             return frame
 
         # Draw trajectories
-        frame = self.trajectory_annotator.annotate(
-            scene=frame,
-            detections=self.current_detections,
-            frame_count=self.current_frame,
-        )
+        # frame = self.trajectory_annotator.annotate(
+        #     scene=frame,
+        #     detections=self.current_detections,
+        #     frame_count=self.current_frame,
+        # )
 
         # Draw circles using supervision's CircleAnnotator
         frame = self.circle_annotator.annotate(

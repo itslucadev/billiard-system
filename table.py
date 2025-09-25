@@ -196,7 +196,7 @@ class Table:
         _, thresh = cv.threshold(gray, 35, 255, cv.THRESH_BINARY)
         kernel = np.ones((3, 3), np.uint8)
         thresh = cv.morphologyEx(thresh, cv.MORPH_OPEN, kernel)
-        thresh = cv.morphologyEx(thresh, cv.MORPH_OPEN, np.ones((5, 5), np.uint8), iterations=2)
+        # thresh = cv.morphologyEx(thresh, cv.MORPH_OPEN, np.ones((5, 5), np.uint8), iterations=2)
         # thresh = cv.morphologyEx(thresh, cv.MORPH_CLOSE, kernel)
         # thresh = cv.morphologyEx(thresh, cv.MORPH_CLOSE, kernel)
 
