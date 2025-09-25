@@ -1,8 +1,8 @@
 import logging
+import time
 
 import cv2 as cv
 import numpy as np
-import time
 import supervision as sv
 from tqdm import tqdm
 
@@ -46,8 +46,26 @@ def process_frame(frame: np.ndarray, index: int) -> np.ndarray:
     annotated_frame = table_state.annotate(cropped_frame)
 
     text = f"DETECTED: {len(detections)} | AFTER UPDATE: {table_state.get_detection_count()}"
-    cv.putText(annotated_frame, text, (10, 30), cv.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 0), 4, cv.LINE_AA)
-    cv.putText(annotated_frame, text, (10, 30), cv.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2, cv.LINE_AA)
+    cv.putText(
+        annotated_frame,
+        text,
+        (10, 30),
+        cv.FONT_HERSHEY_SIMPLEX,
+        0.8,
+        (0, 0, 0),
+        4,
+        cv.LINE_AA,
+    )
+    cv.putText(
+        annotated_frame,
+        text,
+        (10, 30),
+        cv.FONT_HERSHEY_SIMPLEX,
+        0.8,
+        (255, 255, 255),
+        2,
+        cv.LINE_AA,
+    )
 
     return annotated_frame
 
@@ -112,7 +130,16 @@ if __name__ == "__main__":
             prev_time = now
 
             fps_text = f"FPS: {fps:.1f}"
-            cv.putText(processed_frame, fps_text, (10, 60), cv.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2, cv.LINE_AA)
+            cv.putText(
+                processed_frame,
+                fps_text,
+                (10, 60),
+                cv.FONT_HERSHEY_SIMPLEX,
+                0.8,
+                (255, 255, 255),
+                2,
+                cv.LINE_AA,
+            )
 
             cv.imshow("Video", processed_frame)
 

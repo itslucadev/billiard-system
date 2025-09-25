@@ -3,14 +3,17 @@ from typing import List, Optional
 
 import numpy as np
 import supervision as sv
-from deep_sort.nn_matching import NearestNeighborDistanceMetric
-from deep_sort.tracker import Tracker as DeepSortTracker
-from utils import supervision_to_deepsort, deepsort_to_supervision
 
 from config import (
     STABLE_BALL_COLOR,
 )
+from sort import Sort
 from trajectory_annotator import TrajectoryAnnotator
+from utils import (
+    recover_unmatched_detections,
+    sort_tracks_to_supervision,
+    supervision_to_sort_input,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -18,22 +21,26 @@ logger = logging.getLogger(__name__)
 class TableState:
     def __init__(self):
         self.current_frame: int = 0
-        # self.metric = NearestNeighborDistanceMetric(
-        #     "cosine", matching_threshold=0.2, budget=300
-        # )
-        # self.tracker = DeepSortTracker(
-        #     self.metric, max_iou_distance=0.4, max_age=6000, n_init=3
-        # )
-        self.tracker = sv.ByteTrack()
+        self.tracker = Sort(
+            max_age=6000,
+            min_hits=10,
+            iou_threshold=0.05,
+            use_distance_matching=True,
+            distance_weight=0.5,
+            max_match_distance=500,
+        )
         self.smoother = sv.DetectionsSmoother()
         self.trajectory_annotator = TrajectoryAnnotator()
         self.circle_annotator = sv.CircleAnnotator(
             color=sv.Color.from_bgr_tuple(STABLE_BALL_COLOR),
             thickness=5,
         )
-        self.label_annotator = sv.LabelAnnotator(text_position=sv.Position.TOP_CENTER, color_lookup=sv.ColorLookup.INDEX)
+        self.label_annotator = sv.LabelAnnotator(
+            text_position=sv.Position.TOP_CENTER, color=sv.Color.BLUE
+        )
         self.current_detections: Optional[sv.Detections] = None
         self.detections_history: List[Optional[sv.Detections]] = []
+        self.max_untracked_frames = 60
         self.frame_data_history: List[Optional[np.ndarray]] = []
 
     def update_detections(
@@ -45,39 +52,44 @@ class TableState:
         # Store current state in history before updating
         if self.current_detections is not None:
             self.detections_history.append(self.current_detections)
-            if len(self.detections_history) > 5:
+            if len(self.detections_history) > self.max_untracked_frames:
                 self.detections_history.pop(0)
 
         if frame_data is not None:
             self.frame_data_history.append(frame_data)
-            if len(self.frame_data_history) > 5:
+            if len(self.frame_data_history) > self.max_untracked_frames:
                 self.frame_data_history.pop(0)
 
         if detections is None or len(detections) == 0:
-            # self.tracker.predict()
-            self.current_detections = sv.Detections.empty()
+            tracks = self.tracker.update(np.empty((0, 5)))
+            self.current_detections = sort_tracks_to_supervision(
+                tracks, {"xyxy": np.empty((0, 4)), "per_index": []}
+            )
             return
 
-        # frame_h, frame_w = frame_data.shape[0], frame_data.shape[1]
-        # ds_detections = supervision_to_deepsort(detections, frame_size=(frame_h, frame_w))
-        # if len(ds_detections) == 0:
-        #     self.tracker.predict()
-        #     self.current_detections = sv.Detections.empty()
-        #     return
+        dets_array, dets_meta = supervision_to_sort_input(detections)
+        tracks, unmatched = self.tracker.update(dets_array)
+        detections = sort_tracks_to_supervision(tracks, dets_meta)
 
-        # self.tracker.predict()
-        # self.tracker.update(ds_detections)
+        # Current unmatched detections (e.g. occluded ball)
+        unmatched_detections = recover_unmatched_detections(
+            unmatched_tracks=unmatched,
+            detections_history=self.detections_history,
+            max_untracked_frames=self.max_untracked_frames,
+        )
 
-        detections = self.tracker.update_with_detections(detections)
+        detections = sv.Detections.merge([detections, unmatched_detections])
 
-        # # Build Supervision detections from Deep SORT tracks
-        # built = deepsort_to_supervision(
-        #     self.tracker.tracks, require_confirmed=True, require_fresh=True
-        # )
+        logger.debug(
+            f"Unmatched detections: {unmatched_detections}, {len(unmatched_detections) if unmatched_detections is not None else 0}"
+        )
 
-        logger.debug(f"Detections after Tracker: {detections}, {len(detections) if detections is not None else 0}")
+        logger.debug(
+            f"Detections after Tracker: {detections}, {len(detections) if detections is not None else 0}"
+        )
+
         # detections = self.smoother.update_with_detections(detections)
-        logger.debug(f"Detections after smoother: {detections}, {len(detections)}")
+        # logger.debug(f"Detections after smoother: {detections}, {len(detections)}")
 
         self.current_detections = detections
 
