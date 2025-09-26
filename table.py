@@ -1,12 +1,13 @@
+import logging
+from typing import List, Tuple
+
 import cv2 as cv
 import numpy as np
 
 from utils import find_dominant_hsv
 
+logger = logging.getLogger("TABLE")
 
-import logging
-
-logger = logging.getLogger(__name__)
 
 class Table:
     def __init__(self):
@@ -28,8 +29,6 @@ class Table:
         mask = cv.morphologyEx(mask, cv.MORPH_CLOSE, kernel)
 
         contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
-
-        logger.debug(f"Contours: {len(contours)}")
 
         self.table_contour = max(contours, key=cv.contourArea) if contours else None
 
@@ -92,22 +91,16 @@ class Table:
         h, s, v = find_dominant_hsv(hsv)
         h, s, v = int(h), int(s), int(v)
 
-        if s < 40:  
+        if s < 40:
             # Gray cloth → ignore hue, rely on saturation + brightness
             lower_threshold = np.array([0, 0, max(v - 40, 0)])
             upper_threshold = np.array([179, 60, min(v + 40, 255)])
-        else:  
+        else:
             # Colored cloth → use all three channels
-            lower_threshold = np.array([
-                max(h - 15, 0),
-                max(s - 60, 0),
-                max(v - 60, 0)
-            ])
-            upper_threshold = np.array([
-                min(h + 15, 179),
-                min(s + 60, 255),
-                min(v + 60, 255)
-            ])
+            lower_threshold = np.array([max(h - 15, 0), max(s - 60, 0), max(v - 60, 0)])
+            upper_threshold = np.array(
+                [min(h + 15, 179), min(s + 60, 255), min(v + 60, 255)]
+            )
 
         self.mask = cv.inRange(hsv, lower_threshold, upper_threshold)
 
@@ -164,7 +157,7 @@ class Table:
             ordered[3] = pts[np.argmax(diff)]  # bottom-left
             self.table_points = ordered
 
-    def detect_balls(self, current_warped_frame) -> list[tuple[float, float, float, str]]:
+    def detect_balls(self, current_warped_frame) -> List[Tuple[int, int, int]]:
         assert self.is_ready_for_detection()
 
         # cv.imshow("current_warped_frame", current_warped_frame)
@@ -172,8 +165,8 @@ class Table:
 
         DOWNSAMPLE = False
 
-        min_dist = 25 if DOWNSAMPLE else 50
-        min_radius = 15 if DOWNSAMPLE else 35
+        min_dist = 30 if DOWNSAMPLE else 60
+        min_radius = 15 if DOWNSAMPLE else 39
         max_radius = 30 if DOWNSAMPLE else 45
 
         if DOWNSAMPLE:
@@ -192,58 +185,21 @@ class Table:
         # cv.imshow("diff", diff)
         gray = cv.cvtColor(diff, cv.COLOR_BGR2GRAY)
 
+        # HELPS WITH NOISE IN HOUGH CIRCLES
+        blurred = cv.GaussianBlur(gray, (7, 7), 0)
+
         # cv.imshow("gray", gray)
-        _, thresh = cv.threshold(gray, 35, 255, cv.THRESH_BINARY)
-        kernel = np.ones((3, 3), np.uint8)
-        thresh = cv.morphologyEx(thresh, cv.MORPH_OPEN, kernel)
-        # thresh = cv.morphologyEx(thresh, cv.MORPH_OPEN, np.ones((5, 5), np.uint8), iterations=2)
-        # thresh = cv.morphologyEx(thresh, cv.MORPH_CLOSE, kernel)
-        # thresh = cv.morphologyEx(thresh, cv.MORPH_CLOSE, kernel)
+        _, thresh = cv.threshold(blurred, 35, 255, cv.THRESH_BINARY)
 
         # cv.imshow("thresh", thresh)
+        kernel = np.ones((3, 3), np.uint8)
+        thresh = cv.morphologyEx(thresh, cv.MORPH_OPEN, kernel)
+
+        # cv.imshow("thresh after", thresh)
 
         contours, _ = cv.findContours(thresh, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_NONE)
 
         circles = []
-
-        # Reference Hue values for ball colors
-        ball_colors = {
-            "yellow": 30,
-            "blue": 110,
-            "red": 0,
-            "purple": 150,
-            "orange": 20,
-            "green": 60,
-            "brown": 20  # Value-based
-        }
-
-        def classify_ball_color(frame, cx, cy, r):
-            x1, y1 = int(cx - r), int(cy - r)
-            x2, y2 = int(cx + r), int(cy + r)
-            roi = frame[y1:y2, x1:x2].copy()
-            if roi.size == 0:
-                return "unknown"
-
-            mask = np.zeros(roi.shape[:2], dtype=np.uint8)
-            cv.circle(mask, (roi.shape[1]//2, roi.shape[0]//2), int(min(roi.shape[:2])//2), 255, -1)
-            ball_only = cv.bitwise_and(roi, roi, mask=mask)
-            hsv = cv.cvtColor(ball_only, cv.COLOR_BGR2HSV)
-
-            hue_values = hsv[:, :, 0][mask == 255]
-            sat_values = hsv[:, :, 1][mask == 255]
-            val_values = hsv[:, :, 2][mask == 255]
-
-            mean_hue = np.mean(hue_values)
-            mean_sat = np.mean(sat_values)
-            mean_val = np.mean(val_values)
-
-            if mean_sat < 40 and mean_val > 200:
-                return "white"
-            elif mean_val < 50:
-                return "black"
-            else:
-                distances = {c: abs(mean_hue - h) for c, h in ball_colors.items()}
-                return min(distances, key=distances.get)
 
         for contour in contours:
             area = cv.contourArea(contour)
@@ -259,11 +215,24 @@ class Table:
             # --- minEnclosingCircle ---
             (cx, cy), radius = cv.minEnclosingCircle(contour)
             circle_area = np.pi * radius**2
-            if abs(area - circle_area) / circle_area < 0.3 and radius >= min_radius and radius <= max_radius:
-                label = classify_ball_color(current, cx, cy, radius)
-                circles.append((cx * scale_factor, cy * scale_factor, radius * scale_factor, label))
+            if (
+                abs(area - circle_area) / circle_area < 0.3
+                and radius >= min_radius
+                and radius <= max_radius
+            ):
+                circles.append(
+                    (cx * scale_factor, cy * scale_factor, radius * scale_factor)
+                )
                 cv.circle(copy_frame, (int(cx), int(cy)), int(radius), (255, 0, 0), 2)
-                cv.putText(copy_frame, label + ", Circle, Area: " + str(area), (int(cx), int(cy)), cv.FONT_HERSHEY_SIMPLEX, 0.5, (255, 0, 0), 2)
+                cv.putText(
+                    copy_frame,
+                    "Circle, Area: " + str(area),
+                    (int(cx), int(cy)),
+                    cv.FONT_HERSHEY_SIMPLEX,
+                    0.5,
+                    (255, 0, 0),
+                    2,
+                )
                 continue
 
             # --- Ellipse Fit ---
@@ -274,19 +243,40 @@ class Table:
                     ellipse_area = np.pi * (major_axis / 2) * (minor_axis / 2)
                     ellipse_threshold = 500 if DOWNSAMPLE else 1000
                     if abs(area - ellipse_area) < ellipse_threshold:
-                        aspect_ratio = max(major_axis, minor_axis) / min(major_axis, minor_axis)
+                        aspect_ratio = max(major_axis, minor_axis) / min(
+                            major_axis, minor_axis
+                        )
                         if aspect_ratio <= 2.0:
                             equiv_radius = np.sqrt(area / np.pi)
-                            label = classify_ball_color(current, ex, ey, equiv_radius)
-                            circles.append((ex * scale_factor, ey * scale_factor, equiv_radius * scale_factor, label))
-                            cv.circle(copy_frame, (int(ex * scale_factor), int(ey * scale_factor)), int(equiv_radius * scale_factor), (0, 255, 0), 2)
-                            cv.putText(copy_frame, label + ", Ellipse, Area: " + str(area), (int(ex * scale_factor), int(ey * scale_factor)), cv.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+                            circles.append(
+                                (
+                                    ex * scale_factor,
+                                    ey * scale_factor,
+                                    equiv_radius * scale_factor,
+                                )
+                            )
+                            cv.circle(
+                                copy_frame,
+                                (int(ex * scale_factor), int(ey * scale_factor)),
+                                int(equiv_radius * scale_factor),
+                                (0, 255, 0),
+                                2,
+                            )
+                            cv.putText(
+                                copy_frame,
+                                "Ellipse, Area: " + str(area),
+                                (int(ex * scale_factor), int(ey * scale_factor)),
+                                cv.FONT_HERSHEY_SIMPLEX,
+                                0.5,
+                                (0, 255, 0),
+                                2,
+                            )
                             continue
                 except cv.error:
                     pass
 
             # --- Hough Circles fallback ---
-            roi_gray = gray[y:y+h, x:x+w]
+            roi_gray = gray[y : y + h, x : x + w]
             if roi_gray.size == 0:
                 continue
 
@@ -306,13 +296,56 @@ class Table:
             if roi_circles is not None:
                 roi_circles = np.round(roi_circles[0, :]).astype("int")
                 for hx, hy, hr in roi_circles:
-                    global_x, global_y = (hx + x) * scale_factor, (hy + y) * scale_factor
-                    label = classify_ball_color(current, hx + x, hy + y, hr)
-                    circles.append((global_x, global_y, hr * scale_factor, label))
+                    global_x, global_y = (
+                        (hx + x) * scale_factor,
+                        (hy + y) * scale_factor,
+                    )
+                    circles.append((global_x, global_y, hr * scale_factor))
                     area = np.pi * hr**2
-                    cv.circle(copy_frame, (int(global_x), int(global_y)), int(hr * scale_factor), (0, 0, 255), 2)
-                    cv.putText(copy_frame, label + ", Hough, Area: " + str(area), (int(global_x), int(global_y)), cv.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 2)
+                    cv.circle(
+                        copy_frame,
+                        (int(global_x), int(global_y)),
+                        int(hr * scale_factor),
+                        (0, 0, 255),
+                        2,
+                    )
+                    cv.putText(
+                        copy_frame,
+                        "Hough, Area: " + str(area),
+                        (int(global_x), int(global_y)),
+                        cv.FONT_HERSHEY_SIMPLEX,
+                        0.5,
+                        (0, 0, 255),
+                        2,
+                    )
 
         # cv.imshow("copy_frame", copy_frame)
+
+        # for circle in circles:
+        #     cv.circle(
+        #         current_warped_frame,
+        #         (int(circle[0]), int(circle[1])),
+        #         int(circle[2]),
+        #         (0, 0, 255),
+        #         2,
+        #     )
+        #     cv.putText(
+        #         current_warped_frame,
+        #         "Radius: "
+        #         + str(int(circle[2]))
+        #         + " XY: "
+        #         + str(int(circle[0]))
+        #         + " "
+        #         + str(int(circle[1])),
+        #         (int(circle[0]), int(circle[1])),
+        #         cv.FONT_HERSHEY_SIMPLEX,
+        #         0.5,
+        #         (0, 0, 255),
+        #         2,
+        #     )
+
+        circles = list(map(lambda x: (int(x[0]), int(x[1]), int(x[2])), circles))
+
+        logger.debug(f"Found Circles: {len(circles)}, {circles}")
 
         return circles if circles else []

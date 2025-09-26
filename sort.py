@@ -18,12 +18,20 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from __future__ import print_function
 
+from pprint import pformat
+from typing import Any, Dict, List, Mapping, Optional, Tuple
+
 import matplotlib
 import numpy as np
+from supervision import Detections
 
 matplotlib.use("Agg")
 
+import logging
+
 from filterpy.kalman import KalmanFilter
+
+logger = logging.getLogger("SORT")
 
 np.random.seed(0)
 
@@ -85,7 +93,7 @@ def convert_x_to_bbox(x, score=None):
     """
     w = np.sqrt(x[2] * x[3])
     h = x[2] / w
-    if score == None:
+    if score is None:
         return np.array(
             [x[0] - w / 2.0, x[1] - h / 2.0, x[0] + w / 2.0, x[1] + h / 2.0]
         ).reshape((1, 4))
@@ -93,6 +101,13 @@ def convert_x_to_bbox(x, score=None):
         return np.array(
             [x[0] - w / 2.0, x[1] - h / 2.0, x[0] + w / 2.0, x[1] + h / 2.0, score]
         ).reshape((1, 5))
+
+
+def bbox_center_distance(bb1, bb2):
+    """Berechnet die euklidische Distanz zwischen den Mittelpunkten zweier BBoxen"""
+    c1 = np.array([(bb1[0] + bb1[2]) / 2, (bb1[1] + bb1[3]) / 2])
+    c2 = np.array([(bb2[0] + bb2[2]) / 2, (bb2[1] + bb2[3]) / 2])
+    return np.linalg.norm(c1 - c2)
 
 
 class KalmanBoxTracker(object):
@@ -144,6 +159,7 @@ class KalmanBoxTracker(object):
         self.hits = 0
         self.hit_streak = 0
         self.age = 0
+        self.confirmed = False
 
     def update(self, bbox):
         """
@@ -174,13 +190,6 @@ class KalmanBoxTracker(object):
         Returns the current bounding box estimate.
         """
         return convert_x_to_bbox(self.kf.x)
-
-
-def bbox_center_distance(bb1, bb2):
-    """Berechnet die euklidische Distanz zwischen den Mittelpunkten zweier BBoxen"""
-    c1 = np.array([(bb1[0] + bb1[2]) / 2, (bb1[1] + bb1[3]) / 2])
-    c2 = np.array([(bb2[0] + bb2[2]) / 2, (bb2[1] + bb2[3]) / 2])
-    return np.linalg.norm(c1 - c2)
 
 
 def associate_detections_to_trackers_distance_aware(
@@ -249,6 +258,12 @@ def associate_detections_to_trackers_distance_aware(
     else:
         matches = np.concatenate(matches, axis=0)
 
+    logger.debug("🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS")
+    logger.debug(f"matched={pformat(matches)}")
+    logger.debug(f"unmatched_dets={pformat(np.array(unmatched_detections))}")
+    logger.debug(f"unmatched_trks={pformat(np.array(unmatched_trackers))}")
+    logger.debug(f"detections={pformat(detections)}")
+
     return matches, np.array(unmatched_detections), np.array(unmatched_trackers)
 
 
@@ -268,15 +283,23 @@ class Sort(object):
         self.use_distance_matching = use_distance_matching
         self.distance_weight = distance_weight
         self.max_match_distance = max_match_distance
+        self.max_detections_history = 15
         self.trackers = []
+        self.detections_history: List[Optional[Detections]] = []
         self.frame_count = 0
 
-    def update(self, dets=np.empty((0, 5))):
+    def update(
+        self, initial_detections: Detections, dets=np.empty((0, 5))
+    ) -> Detections:
+        dets, dets_meta = self.supervision_to_sort_input(initial_detections)
+
         self.frame_count += 1
+
+        self.update_detections_history(initial_detections)
+
         trks = np.zeros((len(self.trackers), 5))
         to_del = []
         ret = []
-        unmatched = []
 
         for t, trk in enumerate(trks):
             pos = self.trackers[t].predict()[0]
@@ -310,25 +333,172 @@ class Sort(object):
         i = len(self.trackers)
         for trk in reversed(self.trackers):
             d = trk.get_state()[0]
+            # Promote tracker to confirmed once it has reached min_hits consecutively at least once
+            if not trk.confirmed and trk.hit_streak >= self.min_hits:
+                trk.confirmed = True
+            # Because of min_hits some detections will not be shown for new/unconfirmed tracks
             if (trk.time_since_update < 1) and (
-                trk.hit_streak >= self.min_hits or self.frame_count <= self.min_hits
+                trk.confirmed
+                or trk.hit_streak >= self.min_hits
+                or self.frame_count <= self.min_hits
             ):
                 ret.append(np.concatenate((d, [trk.id + 1])).reshape(1, -1))
-            if (trk.time_since_update > 0) and (trk.time_since_update <= self.max_age):
-                unmatched.append(
-                    np.concatenate((d, [trk.id + 1, trk.time_since_update])).reshape(
-                        1, -1
-                    )
-                )
 
             i -= 1
+
             if trk.time_since_update > self.max_age:
                 self.trackers.pop(i)
 
-        # tracked_detections.shape == (N, 5) → [x1, y1, x2, y2, id]
-        # unmatched_tracks.shape == (M, 6) → [x1, y1, x2, y2, id, time_since_update]
+        logger.debug(f"SORT UPDATED: {ret}")
 
-        return (
-            np.concatenate(ret) if len(ret) > 0 else np.empty((0, 5)),
-            np.concatenate(unmatched) if len(unmatched) > 0 else np.empty((0, 6)),
+        if len(ret) == 0:
+            return Detections.empty()
+
+        tracks = np.concatenate(ret)
+
+        unmatched_tracks_detections = self.fill_unmatched_tracks_with_history(
+            unmatched_trks
         )
+
+        detections = self.sort_tracks_to_supervision(tracks, dets_meta)
+
+        logger.debug(f"Detections:\n{pformat(detections)}")
+        logger.debug(
+            f"Unmatched Tracks mapped to old detections:\n{pformat(unmatched_tracks_detections)}"
+        )
+
+        if len(unmatched_tracks_detections) > 0:
+            detections = Detections.merge([detections, unmatched_tracks_detections])
+
+        return detections
+
+    def supervision_to_sort_input(
+        self,
+        detections: Detections,
+    ) -> Tuple[np.ndarray, Dict[str, Any]]:
+        if detections is None or len(detections) == 0:
+            return np.empty((0, 5), dtype=float), {
+                "xyxy": np.empty((0, 4), dtype=float),
+                "per_index": [],
+            }
+
+        xyxy = np.asarray(detections.xyxy, dtype=float)
+        has_conf = (
+            hasattr(detections, "confidence") and detections.confidence is not None
+        )
+        scores = (
+            np.asarray(detections.confidence, dtype=float)
+            if has_conf
+            else np.ones((len(xyxy),), dtype=float)
+        )
+
+        dets = np.concatenate([xyxy, scores.reshape(-1, 1)], axis=1)
+
+        data_dict = detections.data if hasattr(detections, "data") else None
+
+        per_index: List[Dict[str, Any]] = []
+        for i in range(len(xyxy)):
+            meta: Dict[str, Any] = {}
+            if isinstance(data_dict, Mapping):
+                for k, v in data_dict.items():
+                    try:
+                        meta_value = v[i]
+                    except Exception:
+                        meta_value = v
+                    meta[k] = meta_value
+            per_index.append(meta)
+
+        return dets, {"xyxy": xyxy, "per_index": per_index}
+
+    def sort_tracks_to_supervision(
+        self,
+        tracks: np.ndarray,
+        dets_meta: Dict[str, Any],
+        iou_threshold: float = 0.3,
+    ) -> Detections:
+        if tracks is None or len(tracks) == 0:
+            return Detections.empty()
+
+        tracks = np.asarray(tracks, dtype=float)
+        tr_xyxy = tracks[:, :4]
+        tr_ids = tracks[:, 4].astype(int)
+
+        det_xyxy = np.asarray(dets_meta.get("xyxy", np.empty((0, 4))), dtype=float)
+        per_index: List[Dict[str, Any]] = dets_meta.get("per_index", [])
+
+        if len(det_xyxy) > 0:
+            iou = iou_batch(tr_xyxy, det_xyxy)
+            matches = iou.argmax(axis=1)
+            matched_iou = iou[np.arange(len(tr_xyxy)), matches]
+        else:
+            matches = np.full((len(tr_xyxy),), -1, dtype=int)
+            matched_iou = np.zeros((len(tr_xyxy),), dtype=float)
+
+        # Collect all possible metadata keys seen in per_index
+        all_keys: List[str] = []
+        for meta in per_index:
+            for k in meta.keys():
+                if k not in all_keys:
+                    all_keys.append(k)
+
+        # Preallocate aggregated_data with NaNs to ensure consistent lengths
+        aggregated_data: Dict[str, List[Any]] = {
+            k: [np.nan] * len(tr_xyxy) for k in all_keys
+        }
+
+        # Fill aggregated_data where we have a confident match
+        for idx in range(len(tr_xyxy)):
+            det_idx = matches[idx]
+            if (
+                det_idx >= 0
+                and matched_iou[idx] >= iou_threshold
+                and det_idx < len(per_index)
+            ):
+                meta: Dict[str, Any] = per_index[det_idx]
+                for k, v in meta.items():
+                    aggregated_data[k][idx] = v
+
+        dets = Detections(
+            xyxy=tr_xyxy.astype(np.float32),
+            confidence=np.ones((len(tr_xyxy),), dtype=np.float32),
+        )
+        dets.tracker_id = tr_ids
+        if len(aggregated_data) > 0:
+            dets.data = {
+                k: np.asarray(v, dtype=object) for k, v in aggregated_data.items()
+            }
+        return dets
+
+    def update_detections_history(self, detections: Detections):
+        self.detections_history.append(detections)
+        if len(self.detections_history) > self.max_detections_history:
+            self.detections_history.pop(0)
+
+    def fill_unmatched_tracks_with_history(self, unmatched_tracks: List[int]):
+        """
+        Versucht, Metadaten (class_id, radius, etc.) für unmatched tracks aus der detections_history zu rekonstruieren.
+        Gibt ein Detections-Objekt mit den rekonstruierten Informationen zurück.
+        """
+
+        if self.detections_history is None or len(self.detections_history) == 0:
+            return Detections.empty()
+
+        if len(unmatched_tracks) == 0:
+            return Detections.empty()
+
+        detections_to_return = Detections.empty()
+
+        for tracker_id in unmatched_tracks:
+            for detections in reversed(self.detections_history):
+                if detections is None or not detections.tracker_id:
+                    continue
+
+                for detection in detections:
+                    if detection.tracker_id == tracker_id:
+                        detections_to_return = Detections.merge(
+                            [detections_to_return, detection]
+                        )
+
+                        break
+
+        return detections_to_return

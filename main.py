@@ -1,6 +1,7 @@
 import logging
 import time
 
+import coloredlogs
 import cv2 as cv
 import numpy as np
 import supervision as sv
@@ -13,24 +14,27 @@ from utils import convert_to_supervision_detections, get_undistorted_remapped_fr
 
 SAVE_VIDEO = False
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("MAIN")
 logging.basicConfig(level=logging.INFO)
+
+coloredlogs.install(
+    level="INFO",
+    logger=logger,
+    fmt="%(name)s %(levelname)s %(message)s",
+)
 
 
 def process_frame(frame: np.ndarray, index: int) -> np.ndarray:
-    logger.debug(f"Processing frame {index}")
+    logger.debug(f"Processing frame {index} \n --------------------------")
 
     frame = get_undistorted_remapped_frame(frame)
 
     cropped_frame = table.crop_to_table(frame)
 
     detected_balls = table.detect_balls(cropped_frame)
-    logger.debug(f"Detected balls: {len(detected_balls)}, {detected_balls}")
     detections = convert_to_supervision_detections(detected_balls)
 
-    logger.debug(f"Detections: {len(detections)}, {detections}")
     table_state.update_detections(detections, index + 1, cropped_frame)
-    logger.debug(f"Table state detections: {len(table_state.get_current_detections())}")
 
     hit_detector.update_position_history(detections)
     hits = hit_detector.detect_hits(
@@ -71,7 +75,7 @@ def process_frame(frame: np.ndarray, index: int) -> np.ndarray:
 
 
 if __name__ == "__main__":
-    video_name = "exercise_0002_fail_missed_ball"
+    video_name = "failed_missed_ball"
     video_path = f"assets/!exercises/0002/{video_name}.mp4"
 
     empty_frame = cv.imread("assets/table.png")
@@ -152,9 +156,9 @@ if __name__ == "__main__":
                 elif key == ord(" "):  # Spacebar
                     paused = not paused
                     if paused:
-                        logger.info("VIDEO PAUSED - Press SPACE to continue")
+                        logger.debug("VIDEO PAUSED - Press SPACE to continue")
                     else:
-                        logger.info("VIDEO RESUMED")
+                        logger.debug("VIDEO RESUMED")
                         break
                 elif not paused:
                     break
