@@ -47,20 +47,19 @@ class TableState:
     ):
         self.current_frame = frame_num
 
-        self._update_detections_history(detections)
+        tracked = self.tracker.update(detections)
+
+        logger.debug(f"Detections after Tracker: {pformat(tracked)}")
+
+        self.current_detections = tracked
+
+        self._update_detections_history(self.current_detections)
         self._update_frame_data_history(frame_data)
 
-        detections = self.tracker.update(detections)
-
-        logger.debug(f"Detections after Tracker: {pformat(detections)}")
-
-        self.current_detections = detections
-
     def _update_detections_history(self, detections: sv.Detections):
-        if self.current_detections is not None:
-            self.detections_history.append(detections)
-            if len(self.detections_history) > self.max_untracked_frames:
-                self.detections_history.pop(0)
+        self.detections_history.append(detections)
+        if len(self.detections_history) > self.max_untracked_frames:
+            self.detections_history.pop(0)
 
     def get_current_detections(self) -> Optional[sv.Detections]:
         return self.current_detections

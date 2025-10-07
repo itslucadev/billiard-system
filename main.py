@@ -1,5 +1,6 @@
 import logging
 import time
+from datetime import datetime
 
 import coloredlogs
 import cv2 as cv
@@ -36,11 +37,12 @@ def process_frame(frame: np.ndarray, index: int) -> np.ndarray:
 
     table_state.update_detections(detections, index + 1, cropped_frame)
 
-    hit_detector.update_position_history(detections)
+    hit_detector.update_position_history(table_state.get_current_detections())
     hits = hit_detector.detect_hits(
         table_state.get_current_detections(),
         table_state.get_detections_history(),
         index + 1,
+        cropped_frame,
     )
 
     if hits:
@@ -75,10 +77,10 @@ def process_frame(frame: np.ndarray, index: int) -> np.ndarray:
 
 
 if __name__ == "__main__":
-    video_name = "failed_missed_ball"
+    video_name = "success"
     video_path = f"assets/!exercises/0002/{video_name}.mp4"
 
-    empty_frame = cv.imread("assets/table.png")
+    empty_frame = cv.imread("assets/table_gray.png")
     empty_frame = get_undistorted_remapped_frame(empty_frame)
     table = Table()
     table.set_reference_frame(empty_frame)
@@ -86,19 +88,14 @@ if __name__ == "__main__":
     table_state = TableState()
     hit_detector = HitDetection(table)
 
-    logger.debug("Hit detection system initialized")
-    logger.debug(
-        f"Ball-to-ball collision threshold: {hit_detector.hit_threshold_distance} pixels"
-    )
-    logger.debug(f"Velocity threshold: {hit_detector.velocity_threshold} pixels/frame")
-
     assert table.is_ready_for_detection()
 
     video_info = sv.VideoInfo.from_video_path(video_path=video_path)
     frame_generator = sv.get_video_frames_generator(source_path=video_path, start=60)
 
     if SAVE_VIDEO:
-        output_path = f"video_results/{video_name}.mp4"
+        timestamp = datetime.now().strftime("%d-%H-%M")
+        output_path = f"video_results/{video_name}_{timestamp}.mp4"
 
         # Use H.264 codec instead of default mp4v for better compatibility
         with sv.VideoSink(
