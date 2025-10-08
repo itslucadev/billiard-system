@@ -7,6 +7,12 @@ python -m main_pipeline
 ```
 
 Configure via `settings/config.yaml`.
+
+CLI overrides:
+
+```bash
+python -m main_pipeline --video path/to/video.mp4 --detector yolo --tracker deepsort --save-video --start 120
+```
 # 📌 Projektname: [Noch festzulegen] – Automatisches Billard-Scoring-System
 
 ## 🏆 Projektbeschreibung
