@@ -11,7 +11,7 @@ import supervision as sv
 
 from settings.loader import load_config
 from pipeline.factory import build_pipeline
-from pipeline.types import FrameBatch
+from pipeline.types import FrameBatch, TableData, TrackingData
 from utils import get_undistorted_remapped_frame
 from table import Table
 
@@ -48,8 +48,10 @@ def run(video_path: Optional[str] = None, cfg_overrides: Optional[dict] = None):
                 track_out = pipe.run_step(ctx, batch)
                 display = table.crop_to_table(get_undistorted_remapped_frame(frame))
                 if annotators:
+                    tb = TableData(cropped_frame_bgr=display)
+                    tr = TrackingData(tracked=getattr(track_out, 'tracked', None))
                     for ann in annotators:
-                        display = ann.annotate(ctx, type("T", (), {"cropped_frame_bgr": display})(), type("TR", (), {"tracked": getattr(track_out, 'tracked', None)})()).annotated_frame_bgr
+                        display = ann.annotate(ctx, tb, tr).annotated_frame_bgr
                 processed = display
                 if processed.shape[:2] != (video_info.height, video_info.width):
                     processed = cv.resize(processed, (video_info.width, video_info.height))
@@ -62,8 +64,10 @@ def run(video_path: Optional[str] = None, cfg_overrides: Optional[dict] = None):
             cropped = table.crop_to_table(get_undistorted_remapped_frame(frame))
             display = cropped
             if annotators:
+                tb = TableData(cropped_frame_bgr=display)
+                tr = TrackingData(tracked=getattr(out, 'tracked', None))
                 for ann in annotators:
-                    display = ann.annotate(ctx, type("T", (), {"cropped_frame_bgr": display})(), type("TR", (), {"tracked": getattr(out, 'tracked', None)})()).annotated_frame_bgr
+                    display = ann.annotate(ctx, tb, tr).annotated_frame_bgr
             if hooks:
                 for h in hooks:
                     try:
