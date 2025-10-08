@@ -17,6 +17,16 @@ class Table:
         self.table_hull = None
         self.warped_frame = None
         self.table_points = None
+        self.diff_threshold = 35
+        self.blur_kernel = 7
+        self.morph_open_kernel = 3
+        self.min_area = 3000
+        self.min_dist = 60
+        self.min_radius = 39
+        self.max_radius = 45
+        self.hough_param1 = 30
+        self.hough_param2 = 40
+        self.ellipse_threshold = 1000
 
     def set_reference_frame(self, frame):
         self.update_frame(frame)
@@ -165,9 +175,9 @@ class Table:
 
         DOWNSAMPLE = False
 
-        min_dist = 30 if DOWNSAMPLE else 60
-        min_radius = 15 if DOWNSAMPLE else 39
-        max_radius = 30 if DOWNSAMPLE else 45
+        min_dist = 30 if DOWNSAMPLE else int(self.min_dist)
+        min_radius = 15 if DOWNSAMPLE else int(self.min_radius)
+        max_radius = 30 if DOWNSAMPLE else int(self.max_radius)
 
         if DOWNSAMPLE:
             warped = cv.pyrDown(self.warped_frame)
@@ -186,13 +196,16 @@ class Table:
         gray = cv.cvtColor(diff, cv.COLOR_BGR2GRAY)
 
         # HELPS WITH NOISE IN HOUGH CIRCLES
-        blurred = cv.GaussianBlur(gray, (7, 7), 0)
+        k = int(self.blur_kernel)
+        if k % 2 == 0:
+            k += 1
+        blurred = cv.GaussianBlur(gray, (k, k), 0)
 
         # cv.imshow("gray", gray)
-        _, thresh = cv.threshold(blurred, 35, 255, cv.THRESH_BINARY)
+        _, thresh = cv.threshold(blurred, int(self.diff_threshold), 255, cv.THRESH_BINARY)
 
         # cv.imshow("thresh", thresh)
-        kernel = np.ones((3, 3), np.uint8)
+        kernel = np.ones((int(self.morph_open_kernel), int(self.morph_open_kernel)), np.uint8)
         thresh = cv.morphologyEx(thresh, cv.MORPH_OPEN, kernel)
 
         # cv.imshow("thresh after", thresh)
@@ -203,7 +216,7 @@ class Table:
 
         for contour in contours:
             area = cv.contourArea(contour)
-            min_area = 750 if DOWNSAMPLE else 3000
+            min_area = 750 if DOWNSAMPLE else int(self.min_area)
             if area < min_area:
                 continue
 
@@ -241,7 +254,7 @@ class Table:
                     ellipse = cv.fitEllipse(contour)
                     (ex, ey), (major_axis, minor_axis), angle = ellipse
                     ellipse_area = np.pi * (major_axis / 2) * (minor_axis / 2)
-                    ellipse_threshold = 500 if DOWNSAMPLE else 1000
+                    ellipse_threshold = 500 if DOWNSAMPLE else int(self.ellipse_threshold)
                     if abs(area - ellipse_area) < ellipse_threshold:
                         aspect_ratio = max(major_axis, minor_axis) / min(
                             major_axis, minor_axis
@@ -287,8 +300,8 @@ class Table:
                 cv.HOUGH_GRADIENT,
                 dp=2,
                 minDist=min_dist,
-                param1=30,
-                param2=40,
+                param1=int(self.hough_param1),
+                param2=int(self.hough_param2),
                 minRadius=min_radius,
                 maxRadius=max_radius,
             )

@@ -1,0 +1,66 @@
+runtime:
+  device: cpu
+  num_workers: 0
+
+video:
+  source_path: assets/!exercises/0002/success.mp4
+  start_frame: 60
+  save_video: false
+  output_path: video_results/out.mp4
+  codec: avc1
+
+stages:
+  table:
+    undistort: true
+    use_calibration: true
+  detector:
+    type: manual  # manual | yolo
+    manual:
+      diff_threshold: 35
+      blur_kernel: 7
+      min_area: 3000
+      min_radius: 39
+      max_radius: 45
+      hough:
+        dp: 2
+        minDist: 60
+        param1: 30
+        param2: 40
+    yolo:
+      model: yolov8n.pt
+      conf: 0.25
+      iou: 0.45
+      classes: [0]
+  tracker:
+    type: sort   # sort | deepsort
+    sort:
+      max_age: 6000
+      min_hits: 10
+      iou_threshold: 0.05
+      use_distance_matching: true
+      distance_weight: 0.5
+      max_match_distance: 250
+    deepsort:
+      max_age: 30
+      n_init: 3
+      max_iou_distance: 0.7
+  annotators:
+    enable: [circles, labels]  # circles | labels | trajectory | stats
+    circles:
+      color_bgr: [0, 255, 0]
+      thickness: 5
+    labels:
+      position: top_center
+      color_bgr: [255, 0, 0]
+    trajectory:
+      still_thresh: 3.0
+      still_frames: 60
+      color_bgr: [0, 0, 255]
+      thickness: 5
+
+hooks:
+  enable: [hits]
+  hits:
+    cushion_margin: 10.0
+    velocity_threshold: 0.3
+    distance_tolerance: 1.0

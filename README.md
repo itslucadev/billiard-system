@@ -1,3 +1,12 @@
+## Modular pipeline entrypoint
+
+Run the new modular pipeline:
+
+```bash
+python -m main_pipeline
+```
+
+Configure via `settings/config.yaml`.
 # 📌 Projektname: [Noch festzulegen] – Automatisches Billard-Scoring-System
 
 ## 🏆 Projektbeschreibung
