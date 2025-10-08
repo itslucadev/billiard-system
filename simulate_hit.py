@@ -29,7 +29,7 @@ def draw_simulation(payload):
     height = int(y_max - y_min)
     frame = np.zeros((height, width, 3), dtype=np.uint8)
 
-    # --- 1. History als graue Kreise ---
+    # History
     history = payload.get("history", [])
     for dets in history:
         for det in dets or []:
@@ -39,7 +39,6 @@ def draw_simulation(payload):
                 continue
             cv.circle(frame, (int(cx), int(cy)), int(r), (180, 180, 180), 1)
 
-    # --- 2. Kalman pro Tracker anwenden ---
     tracks = {}  # tracker_id -> (kf, pts)
     predictions = {}  # tracker_id -> (px, py, radius)
 
@@ -66,7 +65,7 @@ def draw_simulation(payload):
             tracks[tid] = (kf, pts, radius)  # update radius
             predictions[tid] = (float(prediction[0]), float(prediction[1]), radius)
 
-    # --- 3. Kalman-Kurven (blau) zeichnen ---
+    # Kugel Kurven
     for tid, (_, pts, _) in tracks.items():
         for i in range(1, len(pts)):
             cv.line(
@@ -77,7 +76,7 @@ def draw_simulation(payload):
                 2,
             )
 
-    # --- 4. Aktuelle Kugeln (grün) ---
+    # Aktuelle Kugeln
     current = payload.get("current", [])
     for det in current:
         cx, cy = det.get("center", [None, None])
@@ -86,7 +85,7 @@ def draw_simulation(payload):
             continue
         cv.circle(frame, (int(cx), int(cy)), int(r), (0, 255, 0), 2)
 
-    # --- 5. Nächste Vorhersage (rot, gleiche Größe wie Kugeln) ---
+    # Vorhersage
     for tid, (px, py, r) in predictions.items():
         cv.circle(frame, (int(px), int(py)), int(r), (0, 0, 255), 2)
         cv.putText(

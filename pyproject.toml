@@ -17,6 +17,7 @@ dependencies = [
     "scikit-image>=0.25.2",
     "scikit-learn==1.5.1",
     "segment-anything>=1.0",
+    "shapely>=2.1.2",
     "statsmodels>=0.14.5",
     "supervision>=0.26.0",
     "torch==2.5.0",
