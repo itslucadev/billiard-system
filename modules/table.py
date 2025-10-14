@@ -23,6 +23,7 @@ class Table:
 
         self.empty_frame = get_undistorted_remapped_frame(empty_frame)
         self.empty_cropped_frame: Optional[np.ndarray] = None
+        self.last_cropped_frame: Optional[np.ndarray] = None
 
         self.initialize_from_frame()
 

@@ -14,7 +14,11 @@ from pipeline.stages import (
     TrackingStage,
     UndistortStage,
 )
-from strategies.annotation import CircleAnnotatorStrategy, LabelAnnotatorStrategy
+from strategies.annotation import (
+    CircleAnnotatorStrategy,
+    LabelAnnotatorStrategy,
+    MotionAnnotatorStrategy,
+)
 from strategies.ball_detection import (
     DownsamplingStrategy,
     OpenCVBallDetectionStrategy,
@@ -61,10 +65,23 @@ def main():
         UndistortStage(),
         TableDetectionStage(),
         BallDetectionStage(strategy=ball_detector),
-        TrackingStage(strategy=SortTrackingStrategy()),
+        TrackingStage(
+            strategy=SortTrackingStrategy(
+                max_age=6000,
+                min_hits=10,
+                iou_threshold=0.05,
+                use_distance_matching=True,
+                distance_weight=0.5,
+                max_match_distance=250,
+            )
+        ),
         HitDetectionStage(),
         AnnotationStage(
-            annotators=[CircleAnnotatorStrategy(), LabelAnnotatorStrategy()]
+            annotators=[
+                CircleAnnotatorStrategy(),
+                LabelAnnotatorStrategy(),
+                MotionAnnotatorStrategy(color=(0, 255, 255), thickness=2, scale=1.0),
+            ]
         ),
     ]
 

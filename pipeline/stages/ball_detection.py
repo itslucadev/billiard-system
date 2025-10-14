@@ -14,7 +14,9 @@ class BallDetectionStage(Stage):
         self.strategy = strategy
 
     def process(self, ctx: Ctx, g: GlobalContext) -> Ctx:
-        balls = self.strategy.detect(ctx.cropped_frame, g.table.empty_cropped_frame)
+        balls = self.strategy.detect(
+            ctx.cropped_frame, g.table.empty_cropped_frame, g.table.last_cropped_frame
+        )
         logger.debug(f"Balls: {balls}")
         ctx.balls = balls
 
@@ -22,4 +24,5 @@ class BallDetectionStage(Stage):
             logging.warning("No balls detected")
             ctx.balls = Ball.empty()
 
+        g.table.last_cropped_frame = ctx.cropped_frame
         return ctx

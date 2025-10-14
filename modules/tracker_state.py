@@ -7,7 +7,7 @@ from models import Ball
 
 class TrackerState:
     def __init__(self):
-        self.max_history_size = 10
+        self.max_history_size = 15
         self.balls_history: List[List[Ball]] = []
 
     def update(self, balls: List[Ball], frame: np.ndarray):

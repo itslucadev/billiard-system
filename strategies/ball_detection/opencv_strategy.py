@@ -39,17 +39,51 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
     def __init__(self, downsampling: Optional[DownsamplingStrategy] = None):
         self.downsampling = downsampling or DownsamplingStrategy(False)
 
+    def _compute_motion(
+        self,
+        cx_f: float,
+        cy_f: float,
+        flow_pc: Optional[np.ndarray],
+        flow_rp: Optional[np.ndarray],
+        scale: int,
+        window_radius: int = 3,
+    ) -> tuple[Optional[np.ndarray], Optional[np.ndarray], Optional[np.ndarray]]:
+        if flow_pc is None or flow_rp is None:
+            return None, None, None
+        cx_i = int(round(cx_f))
+        cy_i = int(round(cy_f))
+        x1 = max(0, cx_i - window_radius)
+        y1 = max(0, cy_i - window_radius)
+        x2 = min(flow_pc.shape[1], cx_i + window_radius + 1)
+        y2 = min(flow_pc.shape[0], cy_i + window_radius + 1)
+        window_pc = flow_pc[y1:y2, x1:x2]
+        window_rp = flow_rp[y1:y2, x1:x2]
+        if window_pc.size == 0 or window_rp.size == 0:
+            return None, None, None
+        vx_vy_pc = window_pc.reshape(-1, 2).mean(axis=0)
+        vx_vy_rp = window_rp.reshape(-1, 2).mean(axis=0)
+        vx = float(vx_vy_pc[0] * scale)
+        vy = float(vx_vy_pc[1] * scale)
+        dvx = float((vx_vy_pc[0] - vx_vy_rp[0]) * scale)
+        dvy = float((vx_vy_pc[1] - vx_vy_rp[1]) * scale)
+        direction_tuple = np.array([vx, vy], dtype=float)
+        velocity_value = np.array(np.hypot(vx, vy), dtype=float)
+        acceleration_value = np.array(np.hypot(dvx, dvy), dtype=float)
+        return direction_tuple, acceleration_value, velocity_value
+
     # ------------------------------------------------------------------
     def detect(
-        self, current_frame: np.ndarray, reference_frame: np.ndarray
+        self,
+        current_frame: np.ndarray,
+        reference_frame: np.ndarray,
+        last_frame: np.ndarray,
     ) -> List[Ball]:
         """Detects balls based on difference between reference and current warped frames."""
-        if reference_frame is None:
-            logger.warning("No reference frame provided to OpenCVBallDetection.")
-            return []
-
         warped = self.downsampling.downsample(reference_frame)
         current = self.downsampling.downsample(current_frame)
+        previous = (
+            self.downsampling.downsample(last_frame) if last_frame is not None else None
+        )
         scale_factor = self.downsampling.factor if self.downsampling.enabled else 1
 
         min_dist = 30 if self.downsampling.enabled else 60
@@ -59,6 +93,11 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
 
         diff = cv.absdiff(warped, current)
         gray = cv.cvtColor(diff, cv.COLOR_BGR2GRAY)
+        current_gray_full = cv.cvtColor(current, cv.COLOR_BGR2GRAY)
+        warped_gray_full = cv.cvtColor(warped, cv.COLOR_BGR2GRAY)
+        previous_gray_full = (
+            cv.cvtColor(previous, cv.COLOR_BGR2GRAY) if previous is not None else None
+        )
         blurred = cv.GaussianBlur(gray, (7, 7), 0)
 
         _, thresh = cv.threshold(blurred, 35, 255, cv.THRESH_BINARY)
@@ -67,6 +106,34 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
 
         contours, _ = cv.findContours(thresh, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_NONE)
         balls: List[Ball] = []
+
+        flow_prev_to_curr = None
+        flow_ref_to_prev = None
+        if previous_gray_full is not None:
+            flow_prev_to_curr = cv.calcOpticalFlowFarneback(
+                previous_gray_full,
+                current_gray_full,
+                None,
+                0.5,
+                3,
+                15,
+                3,
+                5,
+                1.2,
+                0,
+            )
+            flow_ref_to_prev = cv.calcOpticalFlowFarneback(
+                warped_gray_full,
+                previous_gray_full,
+                None,
+                0.5,
+                3,
+                15,
+                3,
+                5,
+                1.2,
+                0,
+            )
 
         for contour in contours:
             area = cv.contourArea(contour)
@@ -85,11 +152,23 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
                 abs(area - circle_area) / circle_area < 0.3
                 and min_radius <= radius <= max_radius
             ):
+                direction_tuple, acceleration_value, velocity_value = (
+                    self._compute_motion(
+                        cx,
+                        cy,
+                        flow_prev_to_curr,
+                        flow_ref_to_prev,
+                        scale_factor,
+                    )
+                )
                 balls.append(
                     Ball(
                         x=int(cx * scale_factor),
                         y=int(cy * scale_factor),
                         radius=int(radius * scale_factor),
+                        direction=direction_tuple,
+                        velocity=velocity_value,
+                        acceleration=acceleration_value,
                     )
                 )
                 continue
@@ -105,11 +184,23 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
                         aspect_ratio = max(major, minor) / min(major, minor)
                         if aspect_ratio <= 2.0:
                             equiv_radius = np.sqrt(area / np.pi)
+                            direction_tuple, acceleration_value, velocity_value = (
+                                self._compute_motion(
+                                    ex,
+                                    ey,
+                                    flow_prev_to_curr,
+                                    flow_ref_to_prev,
+                                    scale_factor,
+                                )
+                            )
                             balls.append(
                                 Ball(
                                     x=int(ex * scale_factor),
                                     y=int(ey * scale_factor),
                                     radius=int(equiv_radius * scale_factor),
+                                    direction=direction_tuple,
+                                    velocity=velocity_value,
+                                    acceleration=acceleration_value,
                                 )
                             )
                             continue
@@ -136,13 +227,25 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
             if roi_circles is not None:
                 roi_circles = np.round(roi_circles[0, :]).astype("int")
                 for hx, hy, hr in roi_circles:
-                    global_x = (hx + x) * scale_factor
-                    global_y = (hy + y) * scale_factor
+                    global_x = hx + x
+                    global_y = hy + y
+                    direction_tuple, acceleration_value, velocity_value = (
+                        self._compute_motion(
+                            float(global_x),
+                            float(global_y),
+                            flow_prev_to_curr,
+                            flow_ref_to_prev,
+                            scale_factor,
+                        )
+                    )
                     balls.append(
                         Ball(
-                            x=int(global_x),
-                            y=int(global_y),
+                            x=int(global_x * scale_factor),
+                            y=int(global_y * scale_factor),
                             radius=int(hr * scale_factor),
+                            direction=direction_tuple,
+                            velocity=velocity_value,
+                            acceleration=acceleration_value,
                         )
                     )
 
