@@ -2,6 +2,7 @@
 Utility functions for pool table and ball detection
 """
 
+import functools
 import logging
 import pickle
 from typing import List, Tuple
@@ -11,45 +12,20 @@ import numpy as np
 import supervision as sv
 from sklearn.cluster import KMeans
 
-# Global variables to cache calibration data
-_camera_matrix = None
-_dist_coeffs = None
-_new_camera_matrix = None
-_mapx = None
-_mapy = None
-_roi = None
-
-
 logger = logging.getLogger("UTILS")
 
 
-def _load_calibration_data():
+@functools.cache
+def _load_calibration_data() -> Tuple[np.ndarray, np.ndarray]:
     """Load camera calibration data from pickle files."""
-    global _camera_matrix, _dist_coeffs, _new_camera_matrix, _mapx, _mapy, _roi
-
-    if _camera_matrix is not None:
-        return
-
     try:
         with open("camera-calibration/cameraMatrix.pkl", "rb") as f:
-            _camera_matrix = pickle.load(f)
+            camera_matrix = pickle.load(f)
 
         with open("camera-calibration/dist.pkl", "rb") as f:
-            _dist_coeffs = pickle.load(f)
+            dist_coeffs = pickle.load(f)
 
-        # We need to compute the optimal camera matrix and maps for a reference frame size
-        # Using the frame size from calibration.py
-        frame_size = (1686, 868)
-        w, h = frame_size
-
-        _new_camera_matrix, _roi = cv.getOptimalNewCameraMatrix(
-            _camera_matrix, _dist_coeffs, (w, h), 1, (w, h)
-        )
-
-        _mapx, _mapy = cv.initUndistortRectifyMap(
-            _camera_matrix, _dist_coeffs, None, _new_camera_matrix, (w, h), 5
-        )
-
+        return camera_matrix, dist_coeffs
     except FileNotFoundError as e:
         raise FileNotFoundError(f"Camera calibration files not found: {e}")
 
@@ -64,64 +40,24 @@ def get_undistorted_remapped_frame(frame: np.ndarray) -> np.ndarray:
     Returns:
         Undistorted and cropped frame
     """
-    global _mapx, _mapy, _roi
+    camera_matrix, dist_coeffs = _load_calibration_data()
 
-    _load_calibration_data()
-
-    # Get frame dimensions
     h, w = frame.shape[:2]
 
-    # If frame size is different from calibration, we need to recompute maps
-    if _mapx.shape != (h, w) or _mapy.shape != (h, w):
-        global _new_camera_matrix, _roi
-        _new_camera_matrix, _roi = cv.getOptimalNewCameraMatrix(
-            _camera_matrix, _dist_coeffs, (w, h), 1, (w, h)
-        )
+    new_camera_matrix, roi = cv.getOptimalNewCameraMatrix(
+        camera_matrix, dist_coeffs, (w, h), 1, (w, h)
+    )
 
-        _mapx, _mapy = cv.initUndistortRectifyMap(
-            _camera_matrix, _dist_coeffs, None, _new_camera_matrix, (w, h), 5
-        )
+    mapx, mapy = cv.initUndistortRectifyMap(
+        camera_matrix, dist_coeffs, None, new_camera_matrix, (w, h), 5
+    )
 
-    # Apply remapping
-    dst = cv.remap(frame, _mapx, _mapy, cv.INTER_LINEAR)
+    dst = cv.remap(frame, mapx, mapy, cv.INTER_LINEAR)
 
-    # Crop the image using ROI
-    x, y, crop_w, crop_h = _roi
+    x, y, crop_w, crop_h = roi
     dst = dst[y : y + crop_h, x : x + crop_w]
 
     return dst
-
-
-def convert_to_supervision_detections(
-    detected_balls: List[Tuple[int, int, int]],
-) -> sv.Detections:
-    """Convert ball detections from (cx, cy, radius) tuples to supervision Detections format."""
-    if not detected_balls:
-        return sv.Detections.empty()
-
-    xyxy = []
-    confidences = []
-    radii = []
-
-    for cx, cy, radius in detected_balls:
-        x1 = max(0, int(cx - radius))
-        y1 = max(0, int(cy - radius))
-        x2 = int(cx + radius)
-        y2 = int(cy + radius)
-
-        xyxy.append([x1, y1, x2, y2])
-        confidences.append(1.0)
-        radii.append(radius)
-
-    detections = sv.Detections(
-        xyxy=np.array(xyxy),
-        confidence=np.array(confidences),
-        data={"radius": np.array(radii)},
-    )
-
-    logger.debug(f"Converted to Supervision Detections: {detections}")
-
-    return detections
 
 
 def generate_labels(detections: sv.Detections) -> List[str]:
@@ -159,8 +95,3 @@ def find_dominant_hsv(image, n_clusters=3):
     dominant_hsv = kmeans.cluster_centers_[dominant_idx]
 
     return dominant_hsv
-
-
-def gradient(line):
-    x1, y1, x2, y2 = line
-    return float("inf") if x2 - x1 == 0 else (y2 - y1) / (x2 - x1)

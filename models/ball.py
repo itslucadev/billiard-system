@@ -1,0 +1,109 @@
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
+
+import numpy as np
+import supervision as sv
+
+
+@dataclass
+class Ball:
+    x: int
+    y: int
+    radius: int
+    confidence: Optional[float] = None
+    class_id: Optional[int] = None
+    tracker_id: Optional[int] = None
+    color: Optional[tuple[int, int, int]] = None  # Optional for annotation
+    extra: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        """Ensure all numeric values are plain floats, not numpy arrays."""
+        self.x = float(np.squeeze(self.x))
+        self.y = float(np.squeeze(self.y))
+        self.radius = float(np.squeeze(self.radius))
+
+        if self.confidence is not None:
+            self.confidence = float(np.squeeze(self.confidence))
+
+    @property
+    def center(self) -> np.ndarray:
+        return np.array([self.x, self.y], dtype=int)
+
+    @property
+    def xyxy(self) -> np.ndarray:
+        """Bounding box in [x1, y1, x2, y2] format (for SORT, supervision, etc.)"""
+        return np.array(
+            [
+                self.x - self.radius,
+                self.y - self.radius,
+                self.x + self.radius,
+                self.y + self.radius,
+            ],
+            dtype=int,
+        )
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize to a dict (useful for logging or JSON export)."""
+        return {
+            "x": self.x,
+            "y": self.y,
+            "radius": self.radius,
+            "confidence": self.confidence,
+            "class_id": self.class_id,
+            "tracker_id": self.tracker_id,
+            "extra": self.extra,
+        }
+
+    def update_tracker_id(self, tracker_id: int):
+        self.tracker_id = tracker_id
+
+    def distance_to(self, other: "Ball") -> float:
+        """Euclidean distance to another ball."""
+        return float(np.linalg.norm(self.center - other.center))
+
+    def __repr__(self):
+        return (
+            f"Ball(x={self.x}, y={self.y}, r={self.radius}, id={self.tracker_id})\n\n"
+        )
+
+    @staticmethod
+    def empty() -> List["Ball"]:
+        return []
+
+    @staticmethod
+    def merge(balls: List[List["Ball"]]) -> List["Ball"]:
+        return [ball for sublist in balls for ball in sublist]
+
+    @staticmethod
+    def to_supervision_detections(balls: List["Ball"]) -> sv.Detections:
+        if not balls:
+            return sv.Detections(
+                xyxy=np.empty((0, 4), dtype=int),
+                confidence=np.empty((0,), dtype=float),
+                data={"radius": np.empty((0,), dtype=float)},
+                class_id=np.empty((0,), dtype=int),
+                tracker_id=np.empty((0,), dtype=int),
+            )
+
+        return sv.Detections(
+            xyxy=np.stack([ball.xyxy for ball in balls], axis=0).astype(int),
+            confidence=np.array(
+                [
+                    ball.confidence if ball.confidence is not None else 1.0
+                    for ball in balls
+                ],
+                dtype=float,
+            ),
+            data={"radius": np.array([ball.radius for ball in balls], dtype=float)},
+            class_id=np.array(
+                [(-1 if ball.class_id is None else ball.class_id) for ball in balls],
+                dtype=int,
+            ),
+            tracker_id=np.array(
+                [
+                    (-1 if ball.tracker_id is None else ball.tracker_id)
+                    for ball in balls
+                ],
+                dtype=int,
+            ),
+        )

@@ -1,163 +1,97 @@
 import logging
-import time
-from datetime import datetime
+from pathlib import Path
 
-import coloredlogs
 import cv2 as cv
-import numpy as np
 import supervision as sv
-from tqdm import tqdm
 
-from hit_detection import HitDetection
-from table import Table
-from table_state import TableState
-from utils import convert_to_supervision_detections, get_undistorted_remapped_frame
-
-SAVE_VIDEO = False
-
-logger = logging.getLogger("MAIN")
-logging.basicConfig(level=logging.INFO)
-
-coloredlogs.install(
-    level="INFO",
-    logger=logger,
-    fmt="%(name)s %(levelname)s %(message)s",
+from modules import HitDetection, Table, TrackerState
+from pipeline import BilliardSystem, GlobalContext
+from pipeline.stages import (
+    AnnotationStage,
+    BallDetectionStage,
+    HitDetectionStage,
+    TableDetectionStage,
+    TrackingStage,
+    UndistortStage,
 )
+from strategies.annotation import CircleAnnotatorStrategy, LabelAnnotatorStrategy
+from strategies.ball_detection import (
+    DownsamplingStrategy,
+    OpenCVBallDetectionStrategy,
+)
+from strategies.processing import (
+    DisplayStrategy,
+    SaveVideoStrategy,
+    VideoProcessingRunner,
+)
+from strategies.tracking import SortTrackingStrategy
+
+# -------------------------------------------------------------------
+# Setup Logging
+# -------------------------------------------------------------------
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("billiard-system")
+
+SAVE_VIDEO = True
+START_FRAME = 0
+OUTPUT_DIR = Path("video_results")
+VIDEO_PATH = Path("assets/!exercises/0002/success_2.mp4")
 
 
-def process_frame(frame: np.ndarray, index: int) -> np.ndarray:
-    logger.debug(f"Processing frame {index} \n --------------------------")
-
-    frame = get_undistorted_remapped_frame(frame)
-
-    cropped_frame = table.crop_to_table(frame)
-
-    detected_balls = table.detect_balls(cropped_frame)
-    detections = convert_to_supervision_detections(detected_balls)
-
-    table_state.update_detections(detections, index + 1, cropped_frame)
-
-    hit_detector.update_position_history(table_state.get_current_detections())
-    hits = hit_detector.detect_hits(
-        table_state.get_current_detections(),
-        table_state.get_detections_history(),
-        index + 1,
-        cropped_frame,
-    )
-
-    if hits:
-        for hit in hits:
-            logger.info(f"HIT DETECTED at frame {index + 1}: {hit}")
-
-    annotated_frame = table_state.annotate(cropped_frame)
-
-    text = f"DETECTED: {len(detections)} | AFTER UPDATE: {table_state.get_detection_count()}"
-    cv.putText(
-        annotated_frame,
-        text,
-        (10, 30),
-        cv.FONT_HERSHEY_SIMPLEX,
-        0.8,
-        (0, 0, 0),
-        4,
-        cv.LINE_AA,
-    )
-    cv.putText(
-        annotated_frame,
-        text,
-        (10, 30),
-        cv.FONT_HERSHEY_SIMPLEX,
-        0.8,
-        (255, 255, 255),
-        2,
-        cv.LINE_AA,
-    )
-
-    return annotated_frame
-
-
-if __name__ == "__main__":
-    video_name = "success"
-    video_path = f"assets/!exercises/0002/{video_name}.mp4"
-
+# -------------------------------------------------------------------
+# Main Entry
+# -------------------------------------------------------------------
+def main():
     empty_frame = cv.imread("assets/table_gray.png")
-    empty_frame = get_undistorted_remapped_frame(empty_frame)
-    table = Table()
-    table.set_reference_frame(empty_frame)
 
-    table_state = TableState()
-    hit_detector = HitDetection(table)
+    downsampling = DownsamplingStrategy(enabled=False)
+    ball_detector = OpenCVBallDetectionStrategy(downsampling=downsampling)
 
-    assert table.is_ready_for_detection()
+    table = Table(empty_frame)
+    tracker_state = TrackerState()
+    hit_detector = HitDetection()
 
-    video_info = sv.VideoInfo.from_video_path(video_path=video_path)
-    frame_generator = sv.get_video_frames_generator(source_path=video_path, start=60)
+    context = GlobalContext(
+        table=table,
+        tracker_state=tracker_state,
+        hit_detector=hit_detector,
+    )
+
+    stages = [
+        UndistortStage(),
+        TableDetectionStage(),
+        BallDetectionStage(strategy=ball_detector),
+        TrackingStage(strategy=SortTrackingStrategy()),
+        HitDetectionStage(),
+        AnnotationStage(
+            annotators=[CircleAnnotatorStrategy(), LabelAnnotatorStrategy()]
+        ),
+    ]
+
+    # Pipeline aufbauen
+    system = BilliardSystem(context, stages)
+    logger.info("Billiard system initialized.")
+
+    video_info = sv.VideoInfo.from_video_path(video_path=VIDEO_PATH)
+    frame_generator = sv.get_video_frames_generator(
+        source_path=VIDEO_PATH, start=START_FRAME
+    )
 
     if SAVE_VIDEO:
-        timestamp = datetime.now().strftime("%d-%H-%M")
-        output_path = f"video_results/{video_name}_{timestamp}.mp4"
-
-        # Use H.264 codec instead of default mp4v for better compatibility
-        with sv.VideoSink(
-            target_path=output_path, video_info=video_info, codec="avc1"
-        ) as sink:
-            for index, frame in enumerate(
-                tqdm(frame_generator, desc="Processing video")
-            ):
-                try:
-                    processed_frame = process_frame(frame, index)
-                    if processed_frame.shape[:2] != (
-                        video_info.height,
-                        video_info.width,
-                    ):
-                        processed_frame = cv.resize(
-                            processed_frame, (video_info.width, video_info.height)
-                        )
-                    sink.write_frame(processed_frame)
-                except Exception as e:
-                    print(f"Error processing frame {index}: {e}")
-                    break
+        strategy = SaveVideoStrategy(
+            video_path=VIDEO_PATH, video_info=video_info, output_dir=OUTPUT_DIR
+        )
     else:
-        frame_count = 0
-        paused = False
-        prev_time = time.time()
+        strategy = DisplayStrategy()
 
-        for frame in frame_generator:
-            processed_frame = process_frame(frame, frame_count)
-            frame_count += 1
+    processor = VideoProcessingRunner(strategy)
+    processor.run(system, frame_generator)
 
-            now = time.time()
-            fps = 1.0 / max(1e-6, (now - prev_time))
-            prev_time = now
+    logger.info("Processing complete.")
 
-            fps_text = f"FPS: {fps:.1f}"
-            cv.putText(
-                processed_frame,
-                fps_text,
-                (10, 60),
-                cv.FONT_HERSHEY_SIMPLEX,
-                0.8,
-                (255, 255, 255),
-                2,
-                cv.LINE_AA,
-            )
 
-            cv.imshow("Video", processed_frame)
-
-            while True:
-                key = cv.waitKey(1) & 0xFF
-
-                if key == ord("q"):
-                    cv.destroyAllWindows()
-                    exit()
-                elif key == ord(" "):  # Spacebar
-                    paused = not paused
-                    if paused:
-                        logger.debug("VIDEO PAUSED - Press SPACE to continue")
-                    else:
-                        logger.debug("VIDEO RESUMED")
-                        break
-                elif not paused:
-                    break
-
-        cv.destroyAllWindows()
+# -------------------------------------------------------------------
+# Entry Point
+# -------------------------------------------------------------------
+if __name__ == "__main__":
+    main()

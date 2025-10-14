@@ -19,11 +19,23 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 from __future__ import print_function
 
 from pprint import pformat
-from typing import Any, Dict, List, Mapping, Optional, Tuple
+from typing import List, Optional
 
 import matplotlib
 import numpy as np
 from supervision import Detections
+
+from models import Ball
+from modules import TrackerState
+
+from .base import TrackingStrategy
+from .utils import (
+    bbox_center_distance,
+    convert_bbox_to_z,
+    convert_x_to_bbox,
+    iou_batch,
+    linear_assignment,
+)
 
 matplotlib.use("Agg")
 
@@ -34,80 +46,6 @@ from filterpy.kalman import KalmanFilter
 logger = logging.getLogger("SORT")
 
 np.random.seed(0)
-
-
-def linear_assignment(cost_matrix):
-    try:
-        import lap
-
-        _, x, y = lap.lapjv(cost_matrix, extend_cost=True)
-        return np.array([[y[i], i] for i in x if i >= 0])  #
-    except ImportError:
-        from scipy.optimize import linear_sum_assignment
-
-        x, y = linear_sum_assignment(cost_matrix)
-        return np.array(list(zip(x, y)))
-
-
-def iou_batch(bb_test, bb_gt):
-    """
-    From SORT: Computes IOU between two bboxes in the form [x1,y1,x2,y2]
-    """
-    bb_gt = np.expand_dims(bb_gt, 0)
-    bb_test = np.expand_dims(bb_test, 1)
-
-    xx1 = np.maximum(bb_test[..., 0], bb_gt[..., 0])
-    yy1 = np.maximum(bb_test[..., 1], bb_gt[..., 1])
-    xx2 = np.minimum(bb_test[..., 2], bb_gt[..., 2])
-    yy2 = np.minimum(bb_test[..., 3], bb_gt[..., 3])
-    w = np.maximum(0.0, xx2 - xx1)
-    h = np.maximum(0.0, yy2 - yy1)
-    wh = w * h
-    o = wh / (
-        (bb_test[..., 2] - bb_test[..., 0]) * (bb_test[..., 3] - bb_test[..., 1])
-        + (bb_gt[..., 2] - bb_gt[..., 0]) * (bb_gt[..., 3] - bb_gt[..., 1])
-        - wh
-    )
-    return o
-
-
-def convert_bbox_to_z(bbox):
-    """
-    Takes a bounding box in the form [x1,y1,x2,y2] and returns z in the form
-      [x,y,s,r] where x,y is the centre of the box and s is the scale/area and r is
-      the aspect ratio
-    """
-    w = bbox[2] - bbox[0]
-    h = bbox[3] - bbox[1]
-    x = bbox[0] + w / 2.0
-    y = bbox[1] + h / 2.0
-    s = w * h  # scale is just area
-    r = w / float(h)
-    return np.array([x, y, s, r]).reshape((4, 1))
-
-
-def convert_x_to_bbox(x, score=None):
-    """
-    Takes a bounding box in the centre form [x,y,s,r] and returns it in the form
-      [x1,y1,x2,y2] where x1,y1 is the top left and x2,y2 is the bottom right
-    """
-    w = np.sqrt(x[2] * x[3])
-    h = x[2] / w
-    if score is None:
-        return np.array(
-            [x[0] - w / 2.0, x[1] - h / 2.0, x[0] + w / 2.0, x[1] + h / 2.0]
-        ).reshape((1, 4))
-    else:
-        return np.array(
-            [x[0] - w / 2.0, x[1] - h / 2.0, x[0] + w / 2.0, x[1] + h / 2.0, score]
-        ).reshape((1, 5))
-
-
-def bbox_center_distance(bb1, bb2):
-    """Berechnet die euklidische Distanz zwischen den Mittelpunkten zweier BBoxen"""
-    c1 = np.array([(bb1[0] + bb1[2]) / 2, (bb1[1] + bb1[3]) / 2])
-    c2 = np.array([(bb2[0] + bb2[2]) / 2, (bb2[1] + bb2[3]) / 2])
-    return np.linalg.norm(c1 - c2)
 
 
 class KalmanBoxTracker(object):
@@ -193,13 +131,31 @@ class KalmanBoxTracker(object):
 
 
 def associate_detections_to_trackers_distance_aware(
-    detections,
-    trackers,
-    iou_threshold=0.3,
-    use_distance_matching=True,
-    distance_weight=0.6,
-    max_match_distance=100,
+    detections: np.ndarray,
+    trackers: np.ndarray,
+    iou_threshold: float = 0.3,
+    use_distance_matching: bool = True,
+    distance_weight: float = 0.6,
+    max_match_distance: float = 100.0,
 ):
+    """
+    Assigns detections to tracked objects using both IoU and center distance.
+
+    Args:
+        detections: Nx5 array [x1, y1, x2, y2, score]
+        trackers:   Mx5 array [x1, y1, x2, y2, score] (score ignored)
+        iou_threshold: Minimum IoU for a valid match (if distance matching disabled)
+        use_distance_matching: Whether to include center-distance in cost
+        distance_weight: Relative weight for distance vs IoU in combined cost
+        max_match_distance: Maximum allowed center distance (in pixels)
+
+    Returns:
+        matches: Nx2 array of [det_idx, trk_idx]
+        unmatched_detections: list of unmatched detection indices
+        unmatched_trackers: list of unmatched tracker indices
+    """
+
+    # --- Early exit if no trackers ---
     if len(trackers) == 0:
         return (
             np.empty((0, 2), dtype=int),
@@ -207,56 +163,75 @@ def associate_detections_to_trackers_distance_aware(
             np.empty((0, 5), dtype=int),
         )
 
-    iou_matrix = iou_batch(detections, trackers)
-    distance_matrix = np.zeros_like(iou_matrix)
+    # --- Strip scores if present ---
+    det_boxes = detections[:, :4] if detections.shape[1] >= 4 else detections
+    trk_boxes = trackers[:, :4] if trackers.shape[1] >= 4 else trackers
 
-    for d, det in enumerate(detections):
-        for t, trk in enumerate(trackers):
+    # --- Compute IoU matrix ---
+    iou_matrix = iou_batch(det_boxes, trk_boxes)
+
+    # --- Compute distance matrix (center-point Euclidean distance) ---
+    distance_matrix = np.zeros_like(iou_matrix)
+    for d, det in enumerate(det_boxes):
+        for t, trk in enumerate(trk_boxes):
             distance_matrix[d, t] = bbox_center_distance(det, trk)
 
+    # Clip distances to prevent extreme values from dominating
     distance_matrix = np.clip(distance_matrix, 0, max_match_distance)
     norm_distance_matrix = distance_matrix / max_match_distance
 
-    # Kombinierte Kostenmatrix
+    # --- Combined cost matrix ---
     if use_distance_matching:
+        # Low cost → better match
         cost_matrix = distance_weight * norm_distance_matrix + (1 - distance_weight) * (
             1 - iou_matrix
         )
     else:
         cost_matrix = 1 - iou_matrix
 
+    # --- Hungarian (LAPJV) assignment ---
     matched_indices = linear_assignment(cost_matrix)
+    if matched_indices.ndim == 1:
+        matched_indices = matched_indices.reshape(-1, 2)
 
-    unmatched_detections = []
-    for d in range(len(detections)):
-        if d not in matched_indices[:, 0]:
-            unmatched_detections.append(d)
+    # --- Unmatched lists ---
+    if matched_indices.size == 0:
+        unmatched_detections = list(range(len(detections)))
+        unmatched_trackers = list(range(len(trackers)))
+    else:
+        unmatched_detections = [
+            d for d in range(len(detections)) if d not in matched_indices[:, 0]
+        ]
+        unmatched_trackers = [
+            t for t in range(len(trackers)) if t not in matched_indices[:, 1]
+        ]
 
-    unmatched_trackers = []
-    for t in range(len(trackers)):
-        if t not in matched_indices[:, 1]:
-            unmatched_trackers.append(t)
-
+    # --- Validate matches ---
     matches = []
     for m in matched_indices:
         d, t = m
+
         if use_distance_matching:
+            # Reject matches if distance exceeds max_match_distance
             if distance_matrix[d, t] > max_match_distance:
                 unmatched_detections.append(d)
                 unmatched_trackers.append(t)
             else:
                 matches.append(m.reshape(1, 2))
         else:
+            # Reject matches if IoU below threshold
             if iou_matrix[d, t] < iou_threshold:
                 unmatched_detections.append(d)
                 unmatched_trackers.append(t)
             else:
                 matches.append(m.reshape(1, 2))
 
-    if len(matches) == 0:
-        matches = np.empty((0, 2), dtype=int)
-    else:
-        matches = np.concatenate(matches, axis=0)
+    # --- Final output formatting ---
+    matches = (
+        np.concatenate(matches, axis=0)
+        if len(matches) > 0
+        else np.empty((0, 2), dtype=int)
+    )
 
     logger.debug("🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS")
     logger.debug(f"matched={pformat(matches)}")
@@ -267,7 +242,7 @@ def associate_detections_to_trackers_distance_aware(
     return matches, np.array(unmatched_detections), np.array(unmatched_trackers)
 
 
-class Sort(object):
+class SortTrackingStrategy(TrackingStrategy):
     def __init__(
         self,
         max_age=1,
@@ -283,19 +258,18 @@ class Sort(object):
         self.use_distance_matching = use_distance_matching
         self.distance_weight = distance_weight
         self.max_match_distance = max_match_distance
-        self.max_detections_history = 15
         self.trackers = []
         self.detections_history: List[Optional[Detections]] = []
         self.frame_count = 0
 
     def update(
-        self, initial_detections: Detections, dets=np.empty((0, 5))
+        self, balls: List[Ball], frame: np.ndarray, tracker: TrackerState
     ) -> Detections:
-        dets, dets_meta = self.supervision_to_sort_input(initial_detections)
+        input = self._to_sort_input(balls)
 
         self.frame_count += 1
 
-        self.update_detections_history(initial_detections)
+        tracker.update(balls, frame)
 
         trks = np.zeros((len(self.trackers), 5))
         to_del = []
@@ -307,12 +281,13 @@ class Sort(object):
             if np.any(np.isnan(pos)):
                 to_del.append(t)
         trks = np.ma.compress_rows(np.ma.masked_invalid(trks))
+
         for t in reversed(to_del):
             self.trackers.pop(t)
 
         matched, unmatched_dets, unmatched_trks = (
             associate_detections_to_trackers_distance_aware(
-                dets,
+                input,
                 trks,
                 iou_threshold=self.iou_threshold,
                 use_distance_matching=self.use_distance_matching,
@@ -323,11 +298,11 @@ class Sort(object):
 
         # Update matched tracker
         for m in matched:
-            self.trackers[m[1]].update(dets[m[0], :])
+            self.trackers[m[1]].update(input[m[0], :])
 
         # Unmatched → neue Tracker
         for i in unmatched_dets:
-            trk = KalmanBoxTracker(dets[i, :])
+            trk = KalmanBoxTracker(input[i, :])
             self.trackers.append(trk)
 
         i = len(self.trackers)
@@ -352,80 +327,55 @@ class Sort(object):
         logger.debug(f"SORT UPDATED: {ret}")
 
         if len(ret) == 0:
-            return Detections.empty()
+            return Ball.empty()
 
         tracks = np.concatenate(ret)
 
-        unmatched_tracks_detections = self.fill_unmatched_tracks_with_history(
-            unmatched_trks
+        unmatched_tracks_detections = self._fill_unmatched_tracks_with_history(
+            unmatched_trks, tracker
         )
 
-        detections = self.sort_tracks_to_supervision(tracks, dets_meta)
-
-        logger.debug(f"Detections:\n{pformat(detections)}")
-        logger.debug(
-            f"Unmatched Tracks mapped to old detections:\n{pformat(unmatched_tracks_detections)}"
-        )
+        detections = self._sort_tracks_to_balls(tracks, balls)
 
         if len(unmatched_tracks_detections) > 0:
-            detections = Detections.merge([detections, unmatched_tracks_detections])
+            detections = Ball.merge([detections, unmatched_tracks_detections])
 
         return detections
 
-    def supervision_to_sort_input(
-        self,
-        detections: Detections,
-    ) -> Tuple[np.ndarray, Dict[str, Any]]:
-        if detections is None or len(detections) == 0:
-            return np.empty((0, 5), dtype=float), {
-                "xyxy": np.empty((0, 4), dtype=float),
-                "per_index": [],
-            }
-
-        xyxy = np.asarray(detections.xyxy, dtype=float)
-        has_conf = (
-            hasattr(detections, "confidence") and detections.confidence is not None
-        )
-        scores = (
-            np.asarray(detections.confidence, dtype=float)
-            if has_conf
-            else np.ones((len(xyxy),), dtype=float)
-        )
-
-        dets = np.concatenate([xyxy, scores.reshape(-1, 1)], axis=1)
-
-        data_dict = detections.data if hasattr(detections, "data") else None
-
-        per_index: List[Dict[str, Any]] = []
-        for i in range(len(xyxy)):
-            meta: Dict[str, Any] = {}
-            if isinstance(data_dict, Mapping):
-                for k, v in data_dict.items():
-                    try:
-                        meta_value = v[i]
-                    except Exception:
-                        meta_value = v
-                    meta[k] = meta_value
-            per_index.append(meta)
-
-        return dets, {"xyxy": xyxy, "per_index": per_index}
-
-    def sort_tracks_to_supervision(
+    def _sort_tracks_to_balls(
         self,
         tracks: np.ndarray,
-        dets_meta: Dict[str, Any],
+        current_balls: List[Ball],
         iou_threshold: float = 0.3,
-    ) -> Detections:
-        if tracks is None or len(tracks) == 0:
-            return Detections.empty()
+    ) -> List[Ball]:
+        """
+        Converts SORT tracks to a list of Ball objects, using IoU matching
+        against the current detected balls to transfer metadata.
 
+        Args:
+            tracks: np.ndarray of shape (N, 5) with [x1, y1, x2, y2, tracker_id]
+            current_balls: list of Ball objects from the current detection stage
+            iou_threshold: IoU threshold for metadata association
+
+        Returns:
+            List[Ball]: tracked Ball objects with tracker_id and inherited metadata
+        """
+
+        if tracks is None or len(tracks) == 0:
+            return []
+
+        # Convert SORT output to ndarray and extract tracking info
         tracks = np.asarray(tracks, dtype=float)
         tr_xyxy = tracks[:, :4]
         tr_ids = tracks[:, 4].astype(int)
 
-        det_xyxy = np.asarray(dets_meta.get("xyxy", np.empty((0, 4))), dtype=float)
-        per_index: List[Dict[str, Any]] = dets_meta.get("per_index", [])
+        # Build an array of detection boxes from current Ball list
+        if not current_balls:
+            det_xyxy = np.empty((0, 4), dtype=float)
+        else:
+            det_xyxy = np.array([b.xyxy for b in current_balls], dtype=float)
 
+        # Compute IoU between tracks and current detections
         if len(det_xyxy) > 0:
             iou = iou_batch(tr_xyxy, det_xyxy)
             matches = iou.argmax(axis=1)
@@ -434,71 +384,113 @@ class Sort(object):
             matches = np.full((len(tr_xyxy),), -1, dtype=int)
             matched_iou = np.zeros((len(tr_xyxy),), dtype=float)
 
-        # Collect all possible metadata keys seen in per_index
-        all_keys: List[str] = []
-        for meta in per_index:
-            for k in meta.keys():
-                if k not in all_keys:
-                    all_keys.append(k)
+        balls: List[Ball] = []
 
-        # Preallocate aggregated_data with NaNs to ensure consistent lengths
-        aggregated_data: Dict[str, List[Any]] = {
-            k: [np.nan] * len(tr_xyxy) for k in all_keys
-        }
+        for idx, xyxy in enumerate(tr_xyxy):
+            x1, y1, x2, y2 = xyxy
+            cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+            radius = max((x2 - x1), (y2 - y1)) / 2.0
+            tracker_id = int(tr_ids[idx])
 
-        # Fill aggregated_data where we have a confident match
-        for idx in range(len(tr_xyxy)):
+            # --- Defaults ---
+            class_id = None
+            confidence = 1.0
+            color = None
+            extra = {}
+
+            # --- Match with the closest detection ---
             det_idx = matches[idx]
             if (
                 det_idx >= 0
                 and matched_iou[idx] >= iou_threshold
-                and det_idx < len(per_index)
+                and det_idx < len(current_balls)
             ):
-                meta: Dict[str, Any] = per_index[det_idx]
-                for k, v in meta.items():
-                    aggregated_data[k][idx] = v
+                matched_ball = current_balls[det_idx]
 
-        dets = Detections(
-            xyxy=tr_xyxy.astype(np.float32),
-            confidence=np.ones((len(tr_xyxy),), dtype=np.float32),
-        )
-        dets.tracker_id = tr_ids
-        if len(aggregated_data) > 0:
-            dets.data = {
-                k: np.asarray(v, dtype=object) for k, v in aggregated_data.items()
-            }
-        return dets
+                # Copy over useful metadata
+                class_id = matched_ball.class_id
+                confidence = matched_ball.confidence or confidence
+                color = matched_ball.color
+                extra = matched_ball.extra.copy()
 
-    def update_detections_history(self, detections: Detections):
-        self.detections_history.append(detections)
-        if len(self.detections_history) > self.max_detections_history:
-            self.detections_history.pop(0)
+            ball = Ball(
+                x=float(cx),
+                y=float(cy),
+                radius=float(radius),
+                tracker_id=tracker_id,
+                class_id=class_id,
+                confidence=confidence,
+                color=color,
+                extra=extra,
+            )
+            balls.append(ball)
 
-    def fill_unmatched_tracks_with_history(self, unmatched_tracks: List[int]):
+        return balls
+
+    def _fill_unmatched_tracks_with_history(
+        self,
+        unmatched_tracks: List[int],
+        tracker_state: TrackerState,
+    ):
         """
-        Versucht, Metadaten (class_id, radius, etc.) für unmatched tracks aus der detections_history zu rekonstruieren.
-        Gibt ein Detections-Objekt mit den rekonstruierten Informationen zurück.
+        Reconstructs metadata (class_id, radius, etc.) for unmatched tracks using TrackerState.
+
+        Args:
+            unmatched_tracks: list of tracker_ids that disappeared this frame.
+            tracker_state: TrackerState instance containing balls_history.
+
+        Returns:
+            List[Ball]: reconstructed balls with last known metadata.
         """
 
-        if self.detections_history is None or len(self.detections_history) == 0:
-            return Detections.empty()
+        if tracker_state is None or not tracker_state.get_history():
+            return []
 
-        if len(unmatched_tracks) == 0:
-            return Detections.empty()
-
-        detections_to_return = Detections.empty()
+        history = tracker_state.get_history()
+        reconstructed_balls: List[Ball] = []
 
         for tracker_id in unmatched_tracks:
-            for detections in reversed(self.detections_history):
-                if detections is None or not detections.tracker_id:
-                    continue
+            found_ball = None
 
-                for detection in detections:
-                    if detection.tracker_id == tracker_id:
-                        detections_to_return = Detections.merge(
-                            [detections_to_return, detection]
+            # search backwards for the most recent occurrence of this tracker_id
+            for past_frame_balls in reversed(history):
+                for b in past_frame_balls:
+                    if b.tracker_id == tracker_id:
+                        found_ball = Ball(
+                            x=b.x,
+                            y=b.y,
+                            radius=b.radius,
+                            tracker_id=b.tracker_id,
+                            class_id=b.class_id,
+                            confidence=b.confidence,
+                            color=b.color,
+                            extra=b.extra.copy(),
                         )
-
                         break
+                if found_ball:
+                    break
 
-        return detections_to_return
+            if found_ball:
+                reconstructed_balls.append(found_ball)
+
+        return reconstructed_balls
+
+    def _to_sort_input(self, balls: List[Ball]) -> np.ndarray:
+        """
+        Build Nx5 numpy array: [x1, y1, x2, y2, score] for each ball.
+        Ball.x / Ball.y are centers; convert to corners using radius.
+        """
+        if not balls:
+            return np.empty((0, 5), dtype=float)
+
+        rows = []
+        for b in balls:
+            r = float(b.radius)
+            x1 = float(b.x) - r
+            y1 = float(b.y) - r
+            x2 = float(b.x) + r
+            y2 = float(b.y) + r
+            score = float(b.confidence) if (b.confidence is not None) else 1.0
+            rows.append([x1, y1, x2, y2, score])
+
+        return np.asarray(rows, dtype=float)
