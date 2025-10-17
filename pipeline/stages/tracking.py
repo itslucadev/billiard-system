@@ -13,7 +13,7 @@ class TrackingStage(Stage):
         self.strategy = strategy
 
     def process(self, ctx: Ctx, g: GlobalContext) -> Ctx:
-        ctx.balls = self.strategy.update(ctx.balls, ctx.cropped_frame, g.tracker_state)
+        ctx.balls = self.strategy.update(ctx.balls, ctx.warped_frame, g.tracker_state)
 
         logger.debug(f"Tracks: {ctx.balls}")
 

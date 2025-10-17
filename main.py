@@ -1,6 +1,7 @@
 import logging
 from pathlib import Path
 
+import coloredlogs
 import cv2 as cv
 import supervision as sv
 
@@ -10,6 +11,7 @@ from pipeline.stages import (
     AnnotationStage,
     BallDetectionStage,
     HitDetectionStage,
+    MovementStage,
     TableDetectionStage,
     TrackingStage,
     UndistortStage,
@@ -17,8 +19,8 @@ from pipeline.stages import (
 from strategies.annotation import (
     CircleAnnotatorStrategy,
     LabelAnnotatorStrategy,
-    MotionAnnotatorStrategy,
 )
+from strategies.annotation.vector import MotionAnnotatorStrategy
 from strategies.ball_detection import (
     DownsamplingStrategy,
     OpenCVBallDetectionStrategy,
@@ -33,11 +35,14 @@ from strategies.tracking import SortTrackingStrategy
 # -------------------------------------------------------------------
 # Setup Logging
 # -------------------------------------------------------------------
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("billiard-system")
+coloredlogs.install(
+    level="INFO",
+    fmt="%(asctime)s %(levelname)s %(message)s",
+)
 
 SAVE_VIDEO = True
-START_FRAME = 0
+START_FRAME = 60
 OUTPUT_DIR = Path("video_results")
 VIDEO_PATH = Path("assets/!exercises/0002/success_2.mp4")
 
@@ -48,7 +53,7 @@ VIDEO_PATH = Path("assets/!exercises/0002/success_2.mp4")
 def main():
     empty_frame = cv.imread("assets/table_gray.png")
 
-    downsampling = DownsamplingStrategy(enabled=False)
+    downsampling = DownsamplingStrategy(enabled=True)
     ball_detector = OpenCVBallDetectionStrategy(downsampling=downsampling)
 
     table = Table(empty_frame)
@@ -75,17 +80,17 @@ def main():
                 max_match_distance=250,
             )
         ),
+        MovementStage(),
         HitDetectionStage(),
         AnnotationStage(
             annotators=[
                 CircleAnnotatorStrategy(),
                 LabelAnnotatorStrategy(),
-                MotionAnnotatorStrategy(color=(0, 255, 255), thickness=2, scale=1.0),
+                MotionAnnotatorStrategy(),
             ]
         ),
     ]
 
-    # Pipeline aufbauen
     system = BilliardSystem(context, stages)
     logger.info("Billiard system initialized.")
 
@@ -96,7 +101,10 @@ def main():
 
     if SAVE_VIDEO:
         strategy = SaveVideoStrategy(
-            video_path=VIDEO_PATH, video_info=video_info, output_dir=OUTPUT_DIR
+            video_path=VIDEO_PATH,
+            video_info=video_info,
+            output_dir=OUTPUT_DIR,
+            start_frame=START_FRAME,
         )
     else:
         strategy = DisplayStrategy()

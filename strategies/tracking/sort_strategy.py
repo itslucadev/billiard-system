@@ -269,8 +269,6 @@ class SortTrackingStrategy(TrackingStrategy):
 
         self.frame_count += 1
 
-        tracker.update(balls, frame)
-
         trks = np.zeros((len(self.trackers), 5))
         to_del = []
         ret = []

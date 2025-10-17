@@ -11,10 +11,10 @@ class AnnotationStage(Stage):
 
     def process(self, ctx: Ctx, g: GlobalContext) -> Ctx:
         if self.annotators is None or ctx.balls is None:
-            ctx.annotated = ctx.cropped_frame
+            ctx.annotated = ctx.warped_frame
             return ctx
 
-        frame = ctx.cropped_frame
+        frame = ctx.warped_frame
         detections = Ball.to_supervision_detections(ctx.balls)
 
         for annotator in self.annotators:

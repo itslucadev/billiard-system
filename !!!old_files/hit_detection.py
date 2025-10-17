@@ -2,21 +2,17 @@ import logging
 import math
 from typing import Dict, List, Optional, Tuple
 
-import numpy as np
+from models import Ball, BallHit, CushionHit, Hit
 
-from models.ball import Ball
-from models.tracker import TrackerState
+from .tracker_state import TrackerState
 
 logger = logging.getLogger(__name__)
 
 
 class HitDetection:
     """
-    Detects ball-to-ball and ball-to-cushion collisions using tracked Ball objects.
-
-    - Uses TrackerState for velocity estimation.
-    - Uses table_points (corner coordinates) from GlobalContext.table.
-    - Returns a list of hit event dictionaries.
+    Detects ball-to-ball and ball-to-cushion hits based on Ball objects
+    and the table boundaries. Reads movement history from TrackerState.
     """
 
     def __init__(self):
@@ -26,51 +22,48 @@ class HitDetection:
         self.cushion_margin = 10.0
 
         # State flags
-        self._pair_touching = set()  # {(id1, id2)}
+        self._pair_touching = set()  # {(id1,id2)}
         self._cushion_state: Dict[int, Dict[str, bool]] = {}
 
         logger.info("✅ HitDetection initialized")
 
-    # ---------------------------------------------------------------------
-    # Main API
-    # ---------------------------------------------------------------------
+    # -------------------------------------------------------------
+    # Public API
+    # -------------------------------------------------------------
     def detect_hits(
         self,
         balls: List[Ball],
         tracker_state: TrackerState,
-        table_points: Optional[np.ndarray],
-        frame_num: int,
-    ) -> List[Dict]:
+        table_points: Optional[Tuple[int, int, int, int]],
+        frame_idx: int,
+    ) -> List[Hit]:
         """
-        Detects collisions and returns structured hit events.
+        Detects all hit types using tracked ball positions and table bounds.
 
         Args:
-            balls: Current frame's tracked Ball objects.
-            tracker_state: TrackerState providing historical Ball data.
-            table_points: Nx2 NumPy array or list of table corner points.
-            frame_num: Current frame number.
+            tracker_state: Global tracker state with ball position history.
+            table_points: (x_min, y_min, x_max, y_max)
+            frame_idx: current frame index
         """
-        hits: List[Dict] = []
-        if not balls:
-            return hits
 
-        hits.extend(self._detect_ball_to_ball(balls, tracker_state, frame_num))
+        hits: List[Hit] = []
+        hits.extend(self._detect_ball_to_ball(balls, tracker_state, frame_idx))
 
-        if table_points is not None and len(table_points) >= 4:
-            hits.extend(self._detect_ball_to_cushion(balls, table_points, frame_num))
+        if table_points is not None:
+            hits.extend(self._detect_ball_to_cushion(balls, table_points, frame_idx))
 
         if hits:
-            logger.debug(f"🎯 Hits detected @ frame {frame_num}: {hits}")
+            logger.debug(f"🎯 Hits detected @ frame {frame_idx}: {hits}")
 
         return hits
 
-    # ---------------------------------------------------------------------
-    # Ball-to-Ball Detection
-    # ---------------------------------------------------------------------
+    # -------------------------------------------------------------
+    # Ball-to-Ball detection
+    # -------------------------------------------------------------
     def _detect_ball_to_ball(
-        self, balls: List[Ball], tracker_state: TrackerState, frame_num: int
-    ) -> List[Dict]:
-        hits: List[Dict] = []
+        self, balls: List[Ball], tracker_state: TrackerState, frame_idx: int
+    ) -> List[Hit]:
+        hits: List[Hit] = []
 
         if len(balls) < 2:
             return hits
@@ -84,30 +77,30 @@ class HitDetection:
                 id1, id2 = int(b1.tracker_id), int(b2.tracker_id)
                 key = (min(id1, id2), max(id1, id2))
 
+                # geometric distance
                 dx, dy = b1.x - b2.x, b1.y - b2.y
                 dist = math.hypot(dx, dy)
                 contact_thresh = b1.radius + b2.radius + self.distance_tolerance
 
+                # relative velocity
                 v1 = self.get_ball_velocity(id1, tracker_state)
                 v2 = self.get_ball_velocity(id2, tracker_state)
                 rel_speed = math.hypot(v1[0] - v2[0], v1[1] - v2[1])
 
                 touching_now = dist <= contact_thresh
-
                 if touching_now:
                     hits.append(
-                        {
-                            "type": "ball_to_ball",
-                            "ball1_id": id1,
-                            "ball2_id": id2,
-                            "position": ((b1.x + b2.x) / 2, (b1.y + b2.y) / 2),
-                            "distance": dist,
-                            "rel_speed": rel_speed,
-                            "frame": frame_num,
-                        }
+                        BallHit(
+                            frame=frame_idx,
+                            position=((b1.x + b2.x) / 2, (b1.y + b2.y) / 2),
+                            ball1_id=id1,
+                            ball2_id=id2,
+                            distance=dist,
+                            rel_speed=rel_speed,
+                        )
                     )
 
-                # Maintain state to avoid redundant detections
+                # update pair state
                 if touching_now:
                     self._pair_touching.add(key)
                 else:
@@ -115,25 +108,23 @@ class HitDetection:
 
         return hits
 
-    # ---------------------------------------------------------------------
-    # Ball-to-Cushion Detection (using table_points)
-    # ---------------------------------------------------------------------
+    # -------------------------------------------------------------
+    # Ball-to-Cushion detection
+    # -------------------------------------------------------------
     def _detect_ball_to_cushion(
         self,
         balls: List[Ball],
-        table_points: np.ndarray,
-        frame_num: int,
-    ) -> List[Dict]:
-        hits: List[Dict] = []
+        table_points: Tuple[int, int, int, int],
+        frame_idx: int,
+    ) -> List[Hit]:
+        hits: List[Hit] = []
 
-        # Convert to bounding rectangle for cushion proximity check
-        if isinstance(table_points, list):
-            table_points = np.array(table_points, dtype=float)
-
-        x_min = float(np.min(table_points[:, 0]))
-        y_min = float(np.min(table_points[:, 1]))
-        x_max = float(np.max(table_points[:, 0]))
-        y_max = float(np.max(table_points[:, 1]))
+        x_coords = int(table_points[:, 0])
+        y_coords = int(table_points[:, 1])
+        x_min = int(x_coords.min())
+        x_max = int(x_coords.max())
+        y_min = int(y_coords.min())
+        y_max = int(y_coords.max())
 
         for ball in balls:
             if ball.tracker_id is None:
@@ -143,12 +134,12 @@ class HitDetection:
             pos = (ball.x, ball.y)
             r = ball.radius
 
-            d_left = (pos[0] - r) - x_min
-            d_right = x_max - (pos[0] + r)
-            d_top = (pos[1] - r) - y_min
-            d_bottom = y_max - (pos[1] + r)
+            d_left = float((pos[0] - r) - x_min)
+            d_right = float(x_max - (pos[0] + r))
+            d_top = float((pos[1] - r) - y_min)
+            d_bottom = float(y_max - (pos[1] + r))
 
-            # Initialize cushion state for each ball if needed
+            # Initialize cushion state for this ball if missing
             if tid not in self._cushion_state:
                 self._cushion_state[tid] = {
                     "left": False,
@@ -166,31 +157,32 @@ class HitDetection:
             }
 
             for side, near_now in checks.items():
-                if near_now and not st[side]:
+                near_before = st[side]
+                if near_now and not near_before:
                     hits.append(
-                        {
-                            "type": "ball_to_cushion",
-                            "ball_id": tid,
-                            "cushion": side,
-                            "position": pos,
-                            "frame": frame_num,
-                        }
+                        CushionHit(
+                            frame=frame_idx,
+                            position=pos,
+                            ball_id=tid,
+                            cushion=side,
+                        )
                     )
                 st[side] = near_now
 
         return hits
 
-    # ---------------------------------------------------------------------
-    # Velocity Estimation
-    # ---------------------------------------------------------------------
+    # -------------------------------------------------------------
+    # Velocity estimation (uses TrackerState)
+    # -------------------------------------------------------------
     def get_ball_velocity(
         self, tracker_id: int, tracker_state: TrackerState
     ) -> Tuple[float, float]:
-        """Estimate velocity using positions from TrackerState history."""
+        """Estimate ball velocity using historical frames from TrackerState."""
         history = tracker_state.get_history()
         if len(history) < 2:
             return (0.0, 0.0)
 
+        # get positions of this ball across frames
         positions = []
         for frame_balls in history[-tracker_state.max_history_size :]:
             for b in frame_balls:

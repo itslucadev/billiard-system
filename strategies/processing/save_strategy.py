@@ -34,21 +34,19 @@ class SaveVideoStrategy(FrameProcessingStrategy):
         with sv.VideoSink(
             target_path=str(output_path), video_info=self.video_info, codec="avc1"
         ) as sink:
-            logger.info(f"🎥 Saving processed video to {output_path}")
+            with tqdm(total=self.video_info.total_frames - self.start_frame) as pbar:
+                for index, frame in enumerate(frame_generator):
+                    processed = system.process_frame(frame, index)
 
-            for index, frame in enumerate(
-                tqdm(frame_generator, desc="Processing video")
-            ):
-                processed = system.process_frame(frame, index)
+                    if processed.shape[:2] != (
+                        self.video_info.height,
+                        self.video_info.width,
+                    ):
+                        processed = cv.resize(
+                            processed, (self.video_info.width, self.video_info.height)
+                        )
 
-                if processed.shape[:2] != (
-                    self.video_info.height,
-                    self.video_info.width,
-                ):
-                    processed = cv.resize(
-                        processed, (self.video_info.width, self.video_info.height)
-                    )
-
-                sink.write_frame(processed)
+                    sink.write_frame(processed)
+                    pbar.update(1)
 
         logger.info(f"✅ Video saved successfully: {output_path}")

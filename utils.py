@@ -69,7 +69,7 @@ def generate_labels(detections: sv.Detections) -> List[str]:
     return labels
 
 
-def find_dominant_hsv(image, n_clusters=3):
+def find_dominant_hsv(image):
     """
     Find the dominant color in an image using KMeans clustering
 
@@ -82,12 +82,11 @@ def find_dominant_hsv(image, n_clusters=3):
     """
     pixels = image.copy().reshape(-1, 3)
 
-    # Sample pixels to speed up computation (use every 10th pixel)
     if len(pixels) > 100000:
         step = len(pixels) // 100000
         pixels = pixels[::step]
 
-    kmeans = KMeans(n_clusters=n_clusters, n_init="auto", random_state=42).fit(pixels)
+    kmeans = KMeans(n_clusters=3, n_init="auto", random_state=42).fit(pixels)
 
     # Find cluster with most pixels
     counts = np.bincount(kmeans.labels_)

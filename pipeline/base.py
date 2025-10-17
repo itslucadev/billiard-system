@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -6,13 +7,14 @@ import numpy as np
 from models import Ball, Hit
 from modules import HitDetection, Table, TrackerState
 
+logger = logging.getLogger("SYSTEM")
+
 
 @dataclass
 class Ctx:
     index: int
     original_frame: np.ndarray  # BGR
     warped_frame: Optional[np.ndarray] = None  # Warped BGR
-    cropped_frame: Optional[np.ndarray] = None  # Cropped BGR
     balls: List[Ball] = field(default_factory=list)
     hits: List[Hit] = field(default_factory=list)
     annotated: Optional[np.ndarray] = None
@@ -34,6 +36,7 @@ class BilliardSystem:
         ctx = Ctx(original_frame=frame, index=index)
         for s in self.stages:
             ctx = s.process(ctx, self.context)
+            self.context.tracker_state.update(ctx.balls, frame)
         return ctx.annotated
 
 

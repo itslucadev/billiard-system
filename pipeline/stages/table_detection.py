@@ -8,11 +8,7 @@ class TableDetectionStage(Stage):
         if not g.table.is_ready():
             raise ValueError("Table is not ready")
 
-        # Crop current and empty frame to table
-        ctx.cropped_frame = g.table.crop_to_table(ctx.original_frame)
-        g.table.empty_cropped_frame = g.table.crop_to_table(g.table.empty_frame)
-
-        if not g.table.is_ready():
-            raise RuntimeError("Table could not be initialized.")
+        ctx.warped_frame = g.table.warp_perspective(ctx.original_frame)
+        g.table.empty_warped_frame = g.table.warp_perspective(g.table.empty_frame)
 
         return ctx

@@ -76,9 +76,7 @@ class Ball:
         return float(np.linalg.norm(self.center - other.center))
 
     def __repr__(self):
-        return (
-            f"Ball(x={self.x}, y={self.y}, r={self.radius}, id={self.tracker_id})\n\n"
-        )
+        return f"Ball(x={self.x}, y={self.y}, r={self.radius}, tracker_id={self.tracker_id})\n\n"
 
     @staticmethod
     def empty() -> List["Ball"]:
@@ -99,17 +97,22 @@ class Ball:
                     "direction": np.empty((0, 2), dtype=float),
                     "velocity": np.empty((0,), dtype=float),
                     "acceleration": np.empty((0,), dtype=float),
+                    "jerk": np.empty((0,), dtype=float),
+                    "state": np.empty((0,), dtype=str),
                 },
                 class_id=np.empty((0,), dtype=int),
                 tracker_id=np.empty((0,), dtype=int),
             )
 
         xyxy = np.stack([ball.xyxy for ball in balls], axis=0).astype(int)
+
         confidence = np.array(
             [ball.confidence if ball.confidence is not None else 1.0 for ball in balls],
             dtype=float,
         )
+
         radius = np.array([ball.radius for ball in balls], dtype=float)
+
         direction = np.stack(
             [
                 (
@@ -121,24 +124,42 @@ class Ball:
             ],
             axis=0,
         ).astype(float)
+
         velocity = np.array(
             [
-                (float(ball.velocity) if ball.velocity is not None else np.nan)
+                float(ball.velocity) if ball.velocity is not None else np.nan
                 for ball in balls
             ],
             dtype=float,
         )
+
         acceleration = np.array(
             [
-                (float(ball.acceleration) if ball.acceleration is not None else np.nan)
+                float(ball.acceleration) if ball.acceleration is not None else np.nan
                 for ball in balls
             ],
             dtype=float,
         )
+
+        jerk = np.array(
+            [float(ball.extra.get("jerk", np.nan)) for ball in balls],
+            dtype=float,
+        )
+
+        # include state if available (stationary/moving)
+        state = np.array(
+            [
+                ball.extra.get("state", getattr(ball, "state", "unknown"))
+                for ball in balls
+            ],
+            dtype=str,
+        )
+
         class_id = np.array(
             [(-1 if ball.class_id is None else ball.class_id) for ball in balls],
             dtype=int,
         )
+
         tracker_id = np.array(
             [(-1 if ball.tracker_id is None else ball.tracker_id) for ball in balls],
             dtype=int,
@@ -152,6 +173,8 @@ class Ball:
                 "direction": direction,
                 "velocity": velocity,
                 "acceleration": acceleration,
+                "jerk": jerk,
+                "state": state,
             },
             class_id=class_id,
             tracker_id=tracker_id,
