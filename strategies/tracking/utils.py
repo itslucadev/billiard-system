@@ -74,7 +74,7 @@ def convert_x_to_bbox(x, score=None):
         ).reshape((1, 5))
 
 
-def bbox_center_distance(bb1, bb2):
+def center_distance(bb1, bb2):
     """Berechnet die euklidische Distanz zwischen den Mittelpunkten zweier BBoxen"""
     c1 = np.array([(bb1[0] + bb1[2]) / 2, (bb1[1] + bb1[3]) / 2])
     c2 = np.array([(bb2[0] + bb2[2]) / 2, (bb2[1] + bb2[3]) / 2])

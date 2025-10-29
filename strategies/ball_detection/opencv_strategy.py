@@ -4,7 +4,7 @@ from typing import List, Optional
 import cv2 as cv
 import numpy as np
 
-from models.ball import Ball
+from models import Ball
 
 from .base import BallDetectionStrategy
 
@@ -39,16 +39,32 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
     def __init__(self, downsampling: Optional[DownsamplingStrategy] = None):
         self.downsampling = downsampling or DownsamplingStrategy(False)
 
+    def _merge_duplicates(self, balls: List[Ball], dist_thresh: int) -> List[Ball]:
+        merged = []
+        used = [False] * len(balls)
+        for i, b1 in enumerate(balls):
+            if used[i]:
+                continue
+            group = [b1]
+            for j, b2 in enumerate(balls[i + 1 :], start=i + 1):
+                if np.hypot(b1.x - b2.x, b1.y - b2.y) < dist_thresh:
+                    group.append(b2)
+                    used[j] = True
+            avg_x = int(np.mean([b.x for b in group]))
+            avg_y = int(np.mean([b.y for b in group]))
+            avg_r = int(np.mean([b.radius for b in group]))
+            merged.append(Ball(x=avg_x, y=avg_y, radius=avg_r))
+        return merged
+
     # ------------------------------------------------------------------
     def detect(
         self,
         current_frame: np.ndarray,
         reference_frame: np.ndarray,
-        last_frame: np.ndarray,
     ) -> List[Ball]:
         scale_factor = self.downsampling.scale_value(1)
 
-        warped = self.downsampling.downsample(reference_frame)
+        reference = self.downsampling.downsample(reference_frame)
         current = self.downsampling.downsample(current_frame)
 
         min_dist = 30 if self.downsampling.enabled else 60
@@ -56,15 +72,26 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
         max_radius = 30 if self.downsampling.enabled else 45
         min_area = 750 if self.downsampling.enabled else 3000
 
-        diff = cv.absdiff(warped, current)
-        gray = cv.cvtColor(diff, cv.COLOR_BGR2GRAY)
-        blurred = cv.GaussianBlur(gray, (7, 7), 0)
+        diff = cv.absdiff(reference, current)
+        diff_gray = cv.cvtColor(diff, cv.COLOR_BGR2GRAY)
 
-        _, thresh = cv.threshold(blurred, 35, 255, cv.THRESH_BINARY)
-        kernel = np.ones((3, 3), np.uint8)
-        thresh = cv.morphologyEx(thresh, cv.MORPH_OPEN, kernel)
+        # cv.imshow("Diff", diff)
+        # cv.imwrite("diff.png", diff)
 
-        contours, _ = cv.findContours(thresh, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_NONE)
+        blurred = cv.GaussianBlur(diff_gray, (5, 5), 0)
+
+        _, thresh = cv.threshold(blurred, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU)
+
+        # cv.imshow("Init Thresh", thresh)
+
+        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (5, 5))
+
+        thresh = cv.morphologyEx(thresh, cv.MORPH_CLOSE, kernel, iterations=2)
+        thresh = cv.morphologyEx(thresh, cv.MORPH_OPEN, kernel, iterations=1)
+
+        # cv.imwrite("threshold.png", thresh)
+
+        contours, _ = cv.findContours(thresh, cv.RETR_TREE, cv.CHAIN_APPROX_SIMPLE)
         balls: List[Ball] = []
 
         for contour in contours:
@@ -116,13 +143,12 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
                     pass
 
             # --- 3️⃣ Hough fallback ---
-            roi_gray = gray[y : y + h, x : x + w]
+            roi_gray = diff_gray[y : y + h, x : x + w]
             if roi_gray.size == 0:
                 continue
 
-            balls_blur = cv.GaussianBlur(roi_gray, (9, 9), 1.5)
             roi_circles = cv.HoughCircles(
-                balls_blur,
+                roi_gray,
                 cv.HOUGH_GRADIENT,
                 dp=2,
                 minDist=min_dist,
@@ -145,4 +171,17 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
                         )
                     )
 
-        return balls
+        # copy_frame = current_frame.copy()
+        # for ball in balls:
+        #     cv.circle(
+        #         copy_frame, (int(ball.x), int(ball.y)), int(ball.radius), (0, 255, 0), 2
+        #     )
+        # cv.imshow("Ball Detection Results", copy_frame)
+
+        for ball in balls:
+            cv.circle(
+                thresh, (int(ball.x), int(ball.y)), int(ball.radius), (0, 255, 0), 2
+            )
+        cv.imshow("Thresh", thresh)
+
+        return self._merge_duplicates(balls, dist_thresh=min_dist)

@@ -44,9 +44,14 @@ class DisplayStrategy(FrameProcessingStrategy):
                     return
                 elif key == ord(" "):  # pause
                     paused = not paused
-                    logger.info("⏸️ Paused" if paused else "▶️ Resumed")
+                    if paused:
+                        logger.info(f"⏸️ Paused at frame {frame_count - 1}")
+                    else:
+                        logger.info("▶️ Resumed")
                     if not paused:
                         break
+                elif frame_count == 747:
+                    paused = not paused
                 elif not paused:
                     break
 

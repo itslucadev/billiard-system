@@ -15,7 +15,6 @@ class BallDetectionStrategy(ABC):
         self,
         current_frame: np.ndarray,
         reference_frame: np.ndarray,
-        last_frame: np.ndarray,
     ) -> List[Ball]:
         """Detect balls and return a list of Ball objects."""
         pass

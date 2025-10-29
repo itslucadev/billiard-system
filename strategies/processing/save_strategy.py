@@ -1,5 +1,4 @@
 import logging
-from datetime import datetime
 from pathlib import Path
 
 import cv2 as cv
@@ -17,22 +16,20 @@ class SaveVideoStrategy(FrameProcessingStrategy):
         video_path: Path,
         video_info: sv.VideoInfo,
         start_frame: int = 0,
-        output_dir: Path = Path("video_results"),
+        output_name: str = "video",
     ):
         self.video_path = video_path
         self.start_frame = start_frame
         self.video_info = video_info
-        self.output_dir = output_dir
+        self.output_dir = Path("video_results")
+        self.output_name = output_name
+        self.output_path = self.output_dir / f"{self.output_name}.mp4"
 
     def run(self, system, frame_generator):
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
-        timestamp = datetime.now().strftime("%d-%H-%M")
-        video_name = self.video_path.stem
-        output_path = self.output_dir / f"{video_name}_{timestamp}.mp4"
-
         with sv.VideoSink(
-            target_path=str(output_path), video_info=self.video_info, codec="avc1"
+            target_path=str(self.output_path), video_info=self.video_info, codec="avc1"
         ) as sink:
             with tqdm(total=self.video_info.total_frames - self.start_frame) as pbar:
                 for index, frame in enumerate(frame_generator):
@@ -49,4 +46,4 @@ class SaveVideoStrategy(FrameProcessingStrategy):
                     sink.write_frame(processed)
                     pbar.update(1)
 
-        logger.info(f"✅ Video saved successfully: {output_path}")
+        logger.info(f"✅ Video saved successfully: {self.output_path}")

@@ -1,0 +1,499 @@
+DEBUG:SYSTEM:Processing frame 0
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:SORT UPDATED: [array([[       2914,         415,        2996,         497,           3]]), array([[        848,         839,         932,         923,           2]]), array([[       3213,         831,        3311,         929,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2955.0, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=890.0, y=881.0, r=42.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3262.0, y=880.0, r=49.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+INFO:MOVEMENT:No history provided — skipping movement computation.
+INFO:HIT_DETECTION:Skipping hit detection — no balls or history.
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 1
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[       3213,         831,        3311,         929,           0],
+       [        848,         839,         932,         923,           0],
+       [       2914,         415,        2996,         497,           0]])
+DEBUG:SORT:Detections: array([[        847,         839,         933,         925,           1],
+       [       3213,         830,        3313,         930,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 1],
+       [1, 0],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[       2914,         415,        2996,         497,           3]]), array([[        847,         839,         933,         925,           2]]), array([[       3213,         830,        3313,         930,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2955.0, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=890.0, y=881.9999001198562, r=42.99901368782707, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3262.999900119856, y=880.0, r=49.99901206488312, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Created Kalman filter for ID 3
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=59.994, ACC=0.000
+DEBUG:MOTION_MANAGER:Created Kalman filter for ID 2
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=59.994, ACC=0.000
+DEBUG:MOTION_MANAGER:Created Kalman filter for ID 1
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=0.000, ACC=0.000
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 2
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[       3213,      829.02,        3315,      930.98,           0],
+       [     846.03,      839.02,      933.97,      926.97,           0],
+       [       2914,         415,        2996,         497,           0]])
+DEBUG:SORT:Detections: array([[        847,         838,         933,         924,           1],
+       [       3213,         832,        3313,         932,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 1],
+       [1, 0],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[       2914,         415,        2996,         497,           3]]), array([[     846.84,      837.96,      933.16,      924.28,           2]]), array([[     3212.9,      831.72,      3313.2,      932.04,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2955.0, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=890.0, y=881.1176182789303, r=43.15887413948769, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3263.0587709345373, y=881.8823053112138, r=50.15917642651425, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=52.937, ACC=6775.855
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.001, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=112.994, ACC=7575.934
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=0.031, ACC=0.000
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 3
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3212.6,      832.76,      3313.9,      934.06,           0],
+       [     846.35,      836.94,      933.65,      924.24,           0],
+       [       2914,         415,        2996,         497,           0]])
+DEBUG:SORT:Detections: array([[       3213,         831,        3313,         931,           1],
+       [        848,         840,         934,         926,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 0],
+       [1, 1],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[       2914,         415,        2996,         497,           3]]), array([[     847.66,      839.44,      934.03,      925.82,           2]]), array([[     3212.9,      831.18,      3313.2,      931.56,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2955.0, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=890.8470826545677, y=882.631169258438, r=43.18685090947338, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3263.0449390806757, y=881.3687876081783, r=50.18721480689385, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=104.068, ACC=9148.225
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.079, ACC=4.668
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=30.822, ACC=8628.933
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=0.102, ACC=4.230
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 4
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3212.7,      831.37,      3313.6,      932.34,           0],
+       [      847.8,      839.66,      934.76,      926.63,           0],
+       [       2914,         415,        2996,         497,           0]])
+DEBUG:SORT:Detections: array([[       3213,         831,        3313,         931,           1],
+       [        848,         838,         934,         924,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 0],
+       [1, 1],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[       2914,         415,        2996,         497,           3]]), array([[     847.88,      838.29,      934.24,      924.65,           2]]), array([[     3212.9,         831,      3313.2,      931.37,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2955.0, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=891.0614254563438, y=881.4702766962384, r=43.182569308808525, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3263.033452696242, y=881.1868971995185, r=50.1829236152621, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=70.831, ACC=9893.785
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.159, ACC=5.452
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=10.935, ACC=1193.888
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=0.220, ACC=7.136
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 5
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3212.7,      831.05,      3313.5,      931.81,           0],
+       [     848.04,         838,       934.8,      924.76,           0],
+       [       2914,         415,        2996,         497,           0]])
+DEBUG:SORT:Detections: array([[       3213,         832,        3313,         932,           1],
+       [        847,         840,         933,         926,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 0],
+       [1, 1],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[       2914,         415,        2996,         497,           3]]), array([[      847.2,      839.41,      933.54,      925.75,           2]]), array([[     3212.9,      831.68,      3313.2,      932.02,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2955.0, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=890.3683847278542, y=882.5789646352147, r=43.169495670025526, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3263.0255638741596, y=881.8520069209405, r=50.169821053278724, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=78.449, ACC=8799.287
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.338, ACC=12.021
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=39.909, ACC=3049.228
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=0.473, ACC=15.271
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 6
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3212.8,       831.9,      3313.4,      932.53,           0],
+       [     847.12,      839.51,      933.75,      926.13,           0],
+       [       2914,         415,        2996,         497,           0]])
+DEBUG:SORT:Detections: array([[       3213,         831,        3313,         931,           1],
+       [        848,         839,         934,         925,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 0],
+       [1, 1],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[       2914,         415,        2996,         497,           3]]), array([[     847.68,      839.08,      933.99,      925.39,           2]]), array([[     3212.9,      831.19,      3313.2,       931.5,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2955.0, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=890.8384624780766, y=882.2342850313429, r=43.15460249063062, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3263.0201289450206, y=881.3465340376279, r=50.154895590772526, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=34.974, ACC=6701.342
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.582, ACC=14.662
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=30.330, ACC=4214.107
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=0.733, ACC=15.662
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 7
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3212.8,      831.25,      3313.3,      931.78,           0],
+       [     847.73,      839.08,      934.26,      925.61,           0],
+       [       2914,         415,        2996,         497,           0]])
+DEBUG:SORT:Detections: array([[        847,         839,         933,         925,           1],
+       [       3213,         831,        3313,         931,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 1],
+       [1, 0],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[       2914,         415,        2996,         497,           3]]), array([[     847.16,      838.96,      933.44,      925.24,           2]]), array([[     3212.9,      831.02,      3313.2,       931.3,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2955.0, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=890.3010366421108, y=882.104363137524, r=43.140179259492925, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3263.0162842247073, y=881.1556805586624, r=50.14044177139169, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.000, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=33.174, ACC=3708.497
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.789, ACC=13.076
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=11.454, ACC=1132.644
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=1.017, ACC=17.217
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 8
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3212.8,      831.03,      3313.3,      931.48,           0],
+       [      847.1,      838.94,      933.55,       925.4,           0],
+       [       2914,         415,        2996,         497,           0]])
+DEBUG:SORT:Detections: array([[        847,         840,         933,         926,           1],
+       [       3213,         833,        3311,         931,           1],
+       [       2913,         415,        2995,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 1],
+       [1, 0],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[     2913.3,         415,      2995.3,         497,           3]]), array([[     846.98,      839.61,      933.23,      925.87,           2]]), array([[     3212.6,      832.07,        3312,      931.46,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2954.313935229118, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=890.1027540333092, y=882.7393910341146, r=43.12696200351877, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3262.32741313843, y=881.7665398472292, r=49.69197647464898, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=41.164, ACC=2469.833
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.228, ACC=0.000
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=39.916, ACC=3012.334
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=1.218, ACC=27.869
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=55.242, ACC=3796.258
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=1.402, ACC=26.858
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 9
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3212.5,      832.26,      3311.9,      931.64,           0],
+       [      846.9,       839.7,      933.29,      926.09,           0],
+       [     2913.2,         415,      2995.2,         497,           0]])
+DEBUG:SORT:Detections: array([[        848,         840,         932,         924,           1],
+       [       3213,         832,        3311,         930,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 1],
+       [1, 0],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[     2913.7,         415,      2995.7,         497,           3]]), array([[     847.33,      839.59,      932.73,      924.99,           2]]), array([[     3212.7,       831.9,      3311.5,      930.71,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2954.74308650547, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=890.0297069940768, y=882.2890230724222, r=42.70354198819416, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3262.076290947294, y=881.3059543380082, r=49.405582100752554, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=25.749, ACC=4014.778
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.309, ACC=4.832
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=27.375, ACC=3933.349
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=1.535, ACC=20.469
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=31.476, ACC=4166.707
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=1.656, ACC=19.766
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 10
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3212.6,      832.03,      3311.3,      930.76,           0],
+       [     847.31,      839.65,      932.71,      925.06,           0],
+       [     2913.7,         415,      2995.7,         497,           0]])
+DEBUG:SORT:Detections: array([[        848,         837,         932,         921,           1],
+       [       3213,         831,        3313,         931,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 1],
+       [1, 0],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[     2913.9,         415,      2995.9,         497,           3]]), array([[     847.58,      837.67,      932.43,      922.53,           2]]), array([[       3213,      831.51,      3312.3,      930.75,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2954.905087922669, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=890.0033020524929, y=880.1000548568262, r=42.42565910553981, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3262.660117083064, y=881.1295656136981, r=49.617800613684835, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=9.720, ACC=961.739
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.317, ACC=0.475
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=131.348, ACC=6261.213
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.823, ACC=42.893
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=36.593, ACC=3175.164
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=1.955, ACC=18.624
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 11
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[       3213,      831.57,      3312.2,      930.79,           0],
+       [     847.59,      837.48,      932.37,      922.26,           0],
+       [     2913.9,         415,      2995.9,         497,           0]])
+DEBUG:SORT:Detections: array([[        847,         839,         933,         925,           1],
+       [       3213,         831,        3313,         931,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 1],
+       [1, 0],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[       2914,         415,        2996,         497,           3]]), array([[     847.37,      838.67,      932.62,      923.92,           2]]), array([[     3213.1,       831.3,      3312.6,      930.82,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2954.966282655492, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=889.9942821975332, y=881.2921310876915, r=42.62409991183392, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3262.8804829440905, y=881.0608792505051, r=49.75869771839518, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=3.672, ACC=362.904
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.290, ACC=1.611
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=71.527, ACC=12171.921
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.745, ACC=6.366
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=13.849, ACC=1364.695
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=2.291, ACC=23.361
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 12
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3213.1,      831.33,      3312.7,      930.87,           0],
+       [     847.36,      838.62,      932.59,      923.85,           0],
+       [       2914,         415,        2996,         497,           0]])
+DEBUG:SORT:Detections: array([[        848,         838,         932,         922,           1],
+       [       3213,         831,        3313,         931,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 1],
+       [1, 0],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[       2914,         415,        2996,         497,           3]]), array([[      847.6,      838.03,      932.38,       922.8,           2]]), array([[     3213.1,      831.18,      3312.8,      930.89,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2954.98929559197, y=456.0, r=41.0, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=889.9916868226682, y=880.4142119180041, r=42.389115067877356, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3262.9632121874374, y=881.0333320747736, r=49.85322509024945, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=1.381, ACC=137.454
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=0.247, ACC=2.582
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=52.675, ACC=7452.019
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.090, ACC=39.289
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=5.232, ACC=517.152
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=2.665, ACC=26.296
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 13
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3213.1,      831.19,      3312.9,      930.93,           0],
+       [     847.62,       837.9,      932.33,      922.62,           0],
+       [       2914,         415,        2996,         497,           0]])
+DEBUG:SORT:Detections: array([[        848,         839,         932,         923,           1],
+       [       3213,         832,        3311,         930,           1],
+       [       2906,         404,        3004,         502,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 1],
+       [1, 0],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[       2911,      409.97,        2999,      498.05,           3]]), array([[     847.76,      838.52,      932.22,      922.98,           2]]), array([[     3212.8,      831.46,      3311.9,      930.58,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2954.9978263720755, y=454.0123565935589, r=44.04129735372362, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=889.9914051272557, y=880.7509013991706, r=42.229077634420605, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3262.331210672389, y=881.0216540695917, r=49.559520923112586, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=119.260, ACC=7155.706
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=1.507, ACC=89.699
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=20.201, ACC=4372.599
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.327, ACC=24.919
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=37.927, ACC=2573.665
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=2.805, ACC=13.764
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 14
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3212.7,       831.5,      3311.8,       930.6,           0],
+       [     847.79,      838.47,      932.16,      922.84,           0],
+       [     2910.7,      409.47,      2999.3,      498.11,           0]])
+DEBUG:SORT:Detections: array([[        847,         839,         933,         925,           1],
+       [       3213,         832,        3311,         930,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 1],
+       [1, 0],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[     2911.8,      412.07,      2998.2,      498.43,           3]]), array([[     847.52,      839.07,      932.46,      924.02,           2]]), array([[     3212.7,      831.66,      3311.4,      930.37,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2955.000871488126, y=455.24982940210987, r=43.18336356828718, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=889.9919028478117, y=881.5429912791035, r=42.47236337091624, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3262.0938660611746, y=881.0161961205004, r=49.35613364859637, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=74.249, ACC=11610.435
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=1.951, ACC=27.277
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=47.525, ACC=1639.444
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.181, ACC=16.609
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=14.244, ACC=1420.941
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=2.875, ACC=21.322
+DEBUG:SYSTEM:--------------------------------END--------------------------------
+DEBUG:SYSTEM:Processing frame 15
+DEBUG:SYSTEM:--------------------------------START--------------------------------
+DEBUG:SORT:Trackers: array([[     3212.7,      831.71,      3311.3,      930.37,           0],
+       [     847.53,      839.09,      932.43,      923.99,           0],
+       [     2911.6,      411.82,      2998.4,      498.55,           0]])
+DEBUG:SORT:Detections: array([[        848,         839,         932,         923,           1],
+       [       3213,         831,        3313,         931,           1],
+       [       2914,         415,        2996,         497,           1]])
+DEBUG:SORT:🚀 ~ ASSOCIATED DETECTIONS TO TRACKERS
+DEBUG:SORT:matched=array([[0, 1],
+       [1, 0],
+       [2, 2]])
+DEBUG:SORT:unmatched_dets=array([], dtype=float64)
+DEBUG:SORT:unmatched_trks=array([], dtype=float64)
+DEBUG:SORT:SORT UPDATED: [array([[     2912.4,      413.15,      2997.6,      498.29,           3]]), array([[     847.69,      838.89,      932.29,      923.48,           2]]), array([[     3213.1,      831.45,      3312.2,      930.57,           1]])]
+DEBUG:TRACKING:Tracks: [Ball 3(
+x=2955.0018510149007, y=455.7219783688821, r=42.56827536207538, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 2(
+x=889.9926157458438, y=881.1845254492786, r=42.29806269153073, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+), Ball 1(
+x=3262.6657923500193, y=881.0132490582384, r=49.559359008485444, , 
+Motion(velocity=array([          0,           0]), acceleration=array([          0,           0]), raw_velocity=array([          0,           0]), raw_acceleration=array([          0,           0]), predicted_position=array([          0,           0]), predicted_velocity=array([          0,           0]), predicted_acceleration=array([          0,           0]), state=stationary, frames_in_state=0)
+)]
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 3: VEL=28.329, ACC=2755.176
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 3: VEL=1.952, ACC=3.200
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 2: VEL=21.508, ACC=4142.001
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 2: VEL=0.292, ACC=6.993
+DEBUG:MOTION_MANAGER:Computed raw movement for ball 1: VEL=34.316, ACC=2913.389
+DEBUG:MOTION_MANAGER:Computed smoothed movement for ball 1: VEL=3.154, ACC=19.153
+DEBUG:SYSTEM:--------------------------------END--------------------------------

@@ -24,27 +24,22 @@ class MotionAnnotatorStrategy(AnnotatorStrategy):
         )
 
     def annotate(self, frame: np.ndarray, detections: sv.Detections) -> np.ndarray:
-        
         if detections is None or len(detections) == 0:
             return frame
 
-        for i in range(len(detections)):
-            cx = int((detections.xyxy[i][0] + detections.xyxy[i][2]) / 2)
-            cy = int((detections.xyxy[i][1] + detections.xyxy[i][3]) / 2)
+        for xyxy, _mask, _confidence, _class_id, _tracker_id, data in detections:
+            cx = int((xyxy[0] + xyxy[2]) / 2)
+            cy = int((xyxy[1] + xyxy[3]) / 2)
 
             direction: Optional[np.ndarray] = None
             state: Optional[str] = None
 
-            if "direction" in detections.data:
-                d = detections.data["direction"][i]
-                if d is not None and not np.any(np.isnan(d)):
-                    direction = d.astype(float)
-            if "state" in detections.data:
-                s = detections.data["state"][i]
-                if s is not None:
-                    state = str(s).lower()
+            if data.get("direction") is not None:
+                direction = data.get("direction").astype(float)
+            if data.get("state") is not None:
+                state = str(data.get("state")).lower()
 
-            if direction is not None:
+            if direction is not None and not np.all(direction == 0):
                 dx, dy = direction * self.scale
                 p1 = (cx, cy)
                 p2 = (int(cx + dx), int(cy + dy))
@@ -53,7 +48,6 @@ class MotionAnnotatorStrategy(AnnotatorStrategy):
                     if (state is not None and state != "stationary")
                     else (0, 0, 255)
                 )
-                print(f"State: {state}, Draw Color: {draw_color}")
                 cv.arrowedLine(frame, p1, p2, draw_color, self.thickness, tipLength=0.1)
 
         return frame

@@ -1,35 +1,36 @@
-from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
-from typing import Literal, Optional, Tuple, Union
+from dataclasses import dataclass
+from enum import Enum, auto
+from typing import Optional
 
-HitType = Literal["ball_to_ball", "ball_to_cushion"]
-
-
-class Hit(ABC):
-    @property
-    @abstractmethod
-    def type(self) -> HitType:
-        raise NotImplementedError
+import numpy as np
 
 
-@dataclass
-class BallHit(Hit):
-    frame: int
-    position: Tuple[float, float]
-    ball1_id: int
-    ball2_id: int
-    distance: Optional[float] = None
-    rel_speed: Optional[float] = None
-    type: Literal["ball_to_ball"] = field(init=False, default="ball_to_ball")
+class HitType(Enum):
+    """Type of physical hit or impact detected."""
+
+    UNKNOWN = auto()
+    SUDDEN_START = auto()  # Ball starts moving from rest (cue or ball impact)
+    MOTION_CHANGE = auto()  # Sudden acceleration/direction change during motion
+    BALL_COLLISION = auto()  # (future) Two moving balls collide
+    CUSHION = auto()  # (future) Ball bounces off a cushion
 
 
 @dataclass
-class CushionHit(Hit):
+class HitEvent:
+    """Describes a detected hit event for a single ball in one frame."""
+
     frame: int
-    position: Tuple[float, float]
     ball_id: int
-    cushion: Literal["left", "right", "top", "bottom"]
-    type: Literal["ball_to_cushion"] = field(init=False, default="ball_to_cushion")
+    position: np.ndarray  # (x, y) of the ball center
+    type: HitType  # classification of the hit
+    delta_speed: float  # change in speed vs previous frame
+    delta_direction: float  # angle change (radians)
+    acceleration: float  # acceleration magnitude
+    related_ball_id: Optional[int] = None  # for ball–ball hits (future)
 
-
-HitLike = Union[BallHit, CushionHit]
+    def __repr__(self) -> str:
+        return (
+            f"<HitEvent(ball={self.ball_id}, type={self.type.name}, "
+            f"Δv={self.delta_speed:.2f}, Δθ={np.degrees(self.delta_direction):.1f}°, "
+            f"|a|={self.acceleration:.2f}, frame={self.frame})>"
+        )

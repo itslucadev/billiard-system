@@ -30,7 +30,7 @@ from modules import TrackerState
 
 from .base import TrackingStrategy
 from .utils import (
-    bbox_center_distance,
+    center_distance,
     convert_bbox_to_z,
     convert_x_to_bbox,
     iou_batch,
@@ -163,6 +163,9 @@ def associate_detections_to_trackers_distance_aware(
             np.empty((0, 5), dtype=int),
         )
 
+    logger.debug(f"Trackers: {pformat(trackers)}")
+    logger.debug(f"Detections: {pformat(detections)}")
+
     # --- Strip scores if present ---
     det_boxes = detections[:, :4] if detections.shape[1] >= 4 else detections
     trk_boxes = trackers[:, :4] if trackers.shape[1] >= 4 else trackers
@@ -174,7 +177,7 @@ def associate_detections_to_trackers_distance_aware(
     distance_matrix = np.zeros_like(iou_matrix)
     for d, det in enumerate(det_boxes):
         for t, trk in enumerate(trk_boxes):
-            distance_matrix[d, t] = bbox_center_distance(det, trk)
+            distance_matrix[d, t] = center_distance(det, trk)
 
     # Clip distances to prevent extreme values from dominating
     distance_matrix = np.clip(distance_matrix, 0, max_match_distance)
@@ -237,7 +240,6 @@ def associate_detections_to_trackers_distance_aware(
     logger.debug(f"matched={pformat(matches)}")
     logger.debug(f"unmatched_dets={pformat(np.array(unmatched_detections))}")
     logger.debug(f"unmatched_trks={pformat(np.array(unmatched_trackers))}")
-    logger.debug(f"detections={pformat(detections)}")
 
     return matches, np.array(unmatched_detections), np.array(unmatched_trackers)
 
@@ -408,7 +410,6 @@ class SortTrackingStrategy(TrackingStrategy):
                 # Copy over useful metadata
                 class_id = matched_ball.class_id
                 confidence = matched_ball.confidence or confidence
-                color = matched_ball.color
                 extra = matched_ball.extra.copy()
 
             ball = Ball(
@@ -418,7 +419,6 @@ class SortTrackingStrategy(TrackingStrategy):
                 tracker_id=tracker_id,
                 class_id=class_id,
                 confidence=confidence,
-                color=color,
                 extra=extra,
             )
             balls.append(ball)
@@ -461,7 +461,6 @@ class SortTrackingStrategy(TrackingStrategy):
                             tracker_id=b.tracker_id,
                             class_id=b.class_id,
                             confidence=b.confidence,
-                            color=b.color,
                             extra=b.extra.copy(),
                         )
                         break

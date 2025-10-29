@@ -1,3 +1,4 @@
+import argparse
 import logging
 from pathlib import Path
 
@@ -5,7 +6,8 @@ import coloredlogs
 import cv2 as cv
 import supervision as sv
 
-from modules import HitDetection, Table, TrackerState
+from modules import HitDetector, Table, TrackerState
+from modules.motion_manager import MotionManager
 from pipeline import BilliardSystem, GlobalContext
 from pipeline.stages import (
     AnnotationStage,
@@ -19,12 +21,9 @@ from pipeline.stages import (
 from strategies.annotation import (
     CircleAnnotatorStrategy,
     LabelAnnotatorStrategy,
+    MotionAnnotatorStrategy,
 )
-from strategies.annotation.vector import MotionAnnotatorStrategy
-from strategies.ball_detection import (
-    DownsamplingStrategy,
-    OpenCVBallDetectionStrategy,
-)
+from strategies.ball_detection import DownsamplingStrategy, OpenCVBallDetectionStrategy
 from strategies.processing import (
     DisplayStrategy,
     SaveVideoStrategy,
@@ -32,25 +31,58 @@ from strategies.processing import (
 )
 from strategies.tracking import SortTrackingStrategy
 
-# -------------------------------------------------------------------
-# Setup Logging
-# -------------------------------------------------------------------
 logger = logging.getLogger("billiard-system")
-coloredlogs.install(
-    level="INFO",
-    fmt="%(asctime)s %(levelname)s %(message)s",
-)
+coloredlogs.DEFAULT_DATE_FORMAT = "%H:%M:%S"
 
-SAVE_VIDEO = True
-START_FRAME = 60
-OUTPUT_DIR = Path("video_results")
 VIDEO_PATH = Path("assets/!exercises/0002/success_2.mp4")
 
 
-# -------------------------------------------------------------------
-# Main Entry
-# -------------------------------------------------------------------
+def parse_args():
+    parser = argparse.ArgumentParser(description="Billiard System Video Processing")
+    parser.add_argument(
+        "--save", action="store_true", help="Save processed video to output directory"
+    )
+    parser.add_argument(
+        "--start-frame",
+        type=int,
+        default=0,
+        help="Frame number to start processing from (default: 60)",
+    )
+    parser.add_argument(
+        "--output-name",
+        type=str,
+        help="Output filename for saved video (only valid when --save is used)",
+    )
+    parser.add_argument(
+        "--log-file",
+        action="store_true",
+        help="Log to file instead of terminal (saves to billiard-system.log)",
+    )
+
+    args = parser.parse_args()
+
+    if args.output_name and not args.save:
+        parser.error("--output-name can only be used when --save is specified")
+
+    return args
+
+
 def main():
+    args = parse_args()
+
+    if args.log_file:
+        logging.basicConfig(
+            filename="billiard-system.log",
+            filemode="w",
+            encoding="utf-8",
+            level=logging.DEBUG,
+        )
+    else:
+        coloredlogs.install(
+            level="DEBUG",
+            fmt="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        )
+
     empty_frame = cv.imread("assets/table_gray.png")
 
     downsampling = DownsamplingStrategy(enabled=True)
@@ -58,12 +90,14 @@ def main():
 
     table = Table(empty_frame)
     tracker_state = TrackerState()
-    hit_detector = HitDetection()
+    hit_detector = HitDetector()
+    motion_manager = MotionManager()
 
     context = GlobalContext(
         table=table,
         tracker_state=tracker_state,
         hit_detector=hit_detector,
+        motion_manager=motion_manager,
     )
 
     stages = [
@@ -92,19 +126,18 @@ def main():
     ]
 
     system = BilliardSystem(context, stages)
-    logger.info("Billiard system initialized.")
 
     video_info = sv.VideoInfo.from_video_path(video_path=VIDEO_PATH)
     frame_generator = sv.get_video_frames_generator(
-        source_path=VIDEO_PATH, start=START_FRAME
+        source_path=VIDEO_PATH, start=args.start_frame
     )
 
-    if SAVE_VIDEO:
+    if args.save:
         strategy = SaveVideoStrategy(
             video_path=VIDEO_PATH,
             video_info=video_info,
-            output_dir=OUTPUT_DIR,
-            start_frame=START_FRAME,
+            start_frame=args.start_frame,
+            output_name=args.output_name,
         )
     else:
         strategy = DisplayStrategy()
@@ -112,11 +145,6 @@ def main():
     processor = VideoProcessingRunner(strategy)
     processor.run(system, frame_generator)
 
-    logger.info("Processing complete.")
 
-
-# -------------------------------------------------------------------
-# Entry Point
-# -------------------------------------------------------------------
 if __name__ == "__main__":
     main()

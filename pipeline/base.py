@@ -4,8 +4,8 @@ from typing import List, Optional
 
 import numpy as np
 
-from models import Ball, Hit
-from modules import HitDetection, Table, TrackerState
+from models import Ball, HitEvent
+from modules import HitDetector, MotionManager, Table, TrackerState
 
 logger = logging.getLogger("SYSTEM")
 
@@ -16,7 +16,7 @@ class Ctx:
     original_frame: np.ndarray  # BGR
     warped_frame: Optional[np.ndarray] = None  # Warped BGR
     balls: List[Ball] = field(default_factory=list)
-    hits: List[Hit] = field(default_factory=list)
+    hits: List[HitEvent] = field(default_factory=list)
     annotated: Optional[np.ndarray] = None
 
 
@@ -24,7 +24,8 @@ class Ctx:
 class GlobalContext:
     table: Table
     tracker_state: TrackerState
-    hit_detector: HitDetection
+    hit_detector: HitDetector
+    motion_manager: MotionManager
 
 
 class BilliardSystem:
@@ -33,10 +34,25 @@ class BilliardSystem:
         self.stages = stages
 
     def process_frame(self, frame, index):
+        logger.debug(f"Processing frame {index}")
+        logger.debug(
+            "--------------------------------START--------------------------------"
+        )
         ctx = Ctx(original_frame=frame, index=index)
         for s in self.stages:
+            # time_start = time.time()
             ctx = s.process(ctx, self.context)
-            self.context.tracker_state.update(ctx.balls, frame)
+            # time_end = time.time()
+            # print(f"Stage {s.name} took {time_end - time_start} seconds")
+
+        # After Pipeline is run, update global context
+        self.context.tracker_state.update(ctx.balls)
+        self.context.table.last_warped_frame = ctx.warped_frame
+
+        logger.debug(
+            "--------------------------------END--------------------------------"
+        )
+
         return ctx.annotated
 
 
