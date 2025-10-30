@@ -1,7 +1,13 @@
 import cv2
 import numpy as np
 
-from utils import find_dominant_color, gradient
+from utils import find_dominant_color
+
+
+def gradient(line):
+    x1, y1, x2, y2 = line
+    return float("inf") if x2 - x1 == 0 else (y2 - y1) / (x2 - x1)
+
 
 frame = cv2.imread("assets/table_with_balls.png")
 hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)

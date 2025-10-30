@@ -357,7 +357,7 @@ class Sort(object):
         tracks = np.concatenate(ret)
 
         unmatched_tracks_detections = self.fill_unmatched_tracks_with_history(
-            unmatched_trks
+            unmatched_trks, tracker
         )
 
         detections = self.sort_tracks_to_supervision(tracks, dets_meta)
@@ -474,7 +474,9 @@ class Sort(object):
         if len(self.detections_history) > self.max_detections_history:
             self.detections_history.pop(0)
 
-    def fill_unmatched_tracks_with_history(self, unmatched_tracks: List[int]):
+    def fill_unmatched_tracks_with_history(
+        self, unmatched_tracks: List[int], tracker: TrackerState
+    ):
         """
         Versucht, Metadaten (class_id, radius, etc.) für unmatched tracks aus der detections_history zu rekonstruieren.
         Gibt ein Detections-Objekt mit den rekonstruierten Informationen zurück.
