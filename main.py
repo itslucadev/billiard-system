@@ -79,7 +79,7 @@ def main():
         )
     else:
         coloredlogs.install(
-            level="DEBUG",
+            level="INFO",
             fmt="%(asctime)s %(levelname)s %(name)s: %(message)s",
         )
 

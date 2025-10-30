@@ -263,10 +263,20 @@ class SortTrackingStrategy(TrackingStrategy):
         self.trackers = []
         self.detections_history: List[Optional[Detections]] = []
         self.frame_count = 0
+        self.is_initialized = False
+        self.max_allowed_trackers = None
+        self.available_ids = set(range(16))
+        self.blacklisted_ids = set()
 
     def update(
         self, balls: List[Ball], frame: np.ndarray, tracker: TrackerState
     ) -> Detections:
+        if not self.is_initialized:
+            if len(balls) == 0:
+                raise ValueError("First frame must contain at least one ball detection")
+            self.max_allowed_trackers = len(balls)
+            logger.info(f"Tracker initialized with max {self.max_allowed_trackers} balls")
+
         input = self._to_sort_input(balls)
 
         self.frame_count += 1
@@ -300,10 +310,20 @@ class SortTrackingStrategy(TrackingStrategy):
         for m in matched:
             self.trackers[m[1]].update(input[m[0], :])
 
-        # Unmatched → neue Tracker
-        for i in unmatched_dets:
-            trk = KalmanBoxTracker(input[i, :])
-            self.trackers.append(trk)
+        if not self.is_initialized:
+            for i in unmatched_dets:
+                if len(self.available_ids) == 0:
+                    raise RuntimeError("No available tracker IDs remaining")
+                
+                trk = KalmanBoxTracker(input[i, :])
+                assigned_id = self.available_ids.pop()
+                trk.id = assigned_id
+                self.trackers.append(trk)
+                logger.info(f"Created tracker with ID {assigned_id}")
+            self.is_initialized = True
+        else:
+            if len(unmatched_dets) > 0:
+                logger.debug(f"Ignoring {len(unmatched_dets)} false detections (post-initialization)")
 
         i = len(self.trackers)
         for trk in reversed(self.trackers):
@@ -322,7 +342,10 @@ class SortTrackingStrategy(TrackingStrategy):
             i -= 1
 
             if trk.time_since_update > self.max_age:
+                deleted_id = trk.id
                 self.trackers.pop(i)
+                self.blacklisted_ids.add(deleted_id)
+                logger.info(f"Deleted and blacklisted tracker ID {deleted_id}")
 
         logger.debug(f"SORT UPDATED: {ret}")
 
@@ -331,14 +354,15 @@ class SortTrackingStrategy(TrackingStrategy):
 
         tracks = np.concatenate(ret)
 
-        unmatched_tracks_detections = self._fill_unmatched_tracks_with_history(
-            unmatched_trks, tracker
-        )
+        # unmatched_tracks_detections = self._fill_unmatched_tracks_with_history(
+        #     unmatched_trks, tracker
+        # )
+        unmatched_tracks_detections = []
 
         detections = self._sort_tracks_to_balls(tracks, balls)
 
-        if len(unmatched_tracks_detections) > 0:
-            detections = Ball.merge([detections, unmatched_tracks_detections])
+        # if len(unmatched_tracks_detections) > 0:
+        #     detections = Ball.merge([detections, unmatched_tracks_detections])
 
         return detections
 
