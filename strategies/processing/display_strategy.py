@@ -50,8 +50,6 @@ class DisplayStrategy(FrameProcessingStrategy):
                         logger.info("▶️ Resumed")
                     if not paused:
                         break
-                elif frame_count == 747:
-                    paused = not paused
                 elif not paused:
                     break
 
