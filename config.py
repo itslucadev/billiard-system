@@ -46,7 +46,7 @@ class MovementConfig:
     V_OFF = 60.0  # px/s - threshold to transition from moving to stationary
 
     # Number of frames to confirm state change
-    CONFIRM_FRAMES = 3
+    CONFIRM_FRAMES = 10
 
     # Kalman filter noise parameters
     PROCESS_NOISE_COV = 0.03
@@ -59,3 +59,15 @@ class MovementConfig:
 class MotionStateConfig:
     # Minimum speed threshold for direction calculation
     MIN_SPEED_FOR_DIRECTION = 1e-6
+
+
+class EpisodeConfig:
+    BALL_COLLISION_DISTANCE = 60.0
+    CUSHION_DISTANCE = 30.0
+    POCKET_DISTANCE = 30.0
+    MIN_STATIONARY_FRAMES = 5
+    EPISODE_OUTPUT_DIR = "episodes"
+    BALL_RADIUS = 30.0
+    VELOCITY_CHANGE_THRESHOLD = 40.0
+    TRAJECTORY_INTERPOLATION_STEPS = 10
+    COLLISION_SEARCH_RADIUS = 100.0

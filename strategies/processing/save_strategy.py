@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime
 from pathlib import Path
 
 import cv2 as cv
@@ -22,8 +23,20 @@ class SaveVideoStrategy(FrameProcessingStrategy):
         self.start_frame = start_frame
         self.video_info = video_info
         self.output_dir = Path("video_results")
-        self.output_name = output_name
-        self.output_path = self.output_dir / f"{self.output_name}.mp4"
+
+        if output_name and output_name != "video":
+            timestamp = datetime.now().strftime("%d.%m-%H:%M")
+            output_path = Path(output_name)
+            if output_path.suffix:
+                self.output_name = f"{output_path.stem}_{timestamp}{output_path.suffix}"
+            else:
+                self.output_name = f"{output_path.stem}_{timestamp}.mp4"
+        else:
+            self.output_name = output_name or "video"
+            if not self.output_name.endswith(".mp4"):
+                self.output_name = f"{self.output_name}.mp4"
+
+        self.output_path = self.output_dir / self.output_name
 
     def run(self, system, frame_generator):
         self.output_dir.mkdir(parents=True, exist_ok=True)

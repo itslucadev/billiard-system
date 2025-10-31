@@ -12,5 +12,7 @@ animations/media/
 video_results/
 assets
 hit_detections
+episodes/
+*.log
 
 .DS_Store

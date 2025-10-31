@@ -108,6 +108,23 @@ class Table:
         height = int(max(y_coords) - min(y_coords))
         return (width, height)
 
+    def distance_to_edge(self, point: np.ndarray) -> float:
+        """Calculate minimum distance from a point to the frame edge."""
+        bounds = self.get_table_bounds()
+        if bounds is None:
+            logger.error("Table bounds not calculated.")
+            return float("inf")
+
+        width, height = bounds
+        px, py = float(point[0]), float(point[1])
+
+        dist_to_left = px
+        dist_to_right = width - px
+        dist_to_top = py
+        dist_to_bottom = height - py
+
+        return min(dist_to_left, dist_to_right, dist_to_top, dist_to_bottom)
+
     # ------------------------------------------------------------------
     # Internal helper
     # ------------------------------------------------------------------
@@ -139,23 +156,25 @@ class Table:
         edges = [(p1, p2) for _, p1, p2 in sorted_edges]
         return edges[:4]
 
-    def _get_intersection(self,line1, line2):
+    def _get_intersection(self, line1, line2):
         """Helper function to calculate the intersection of two lines."""
         p1, p2 = line1
         p3, p4 = line2
-        x1, y1 = p1; x2, y2 = p2
-        x3, y3 = p3; x4, y4 = p4
+        x1, y1 = p1
+        x2, y2 = p2
+        x3, y3 = p3
+        x4, y4 = p4
 
         den = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
         if den == 0:
-            return None # Lines are parallel
+            return None  # Lines are parallel
 
         t_num = (x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)
         t = t_num / den
-        
+
         px = x1 + t * (x2 - x1)
         py = y1 + t * (y2 - y1)
-        
+
         return [int(round(px)), int(round(py))]
 
     def find_intersections(self, lines):
@@ -165,7 +184,7 @@ class Table:
         # 1. Classify lines into two groups based on orientation 🧠
         group1 = []
         group2 = []
-        
+
         # Use the first line as a reference
         ref_line = lines[0]
         p1_ref, p2_ref = ref_line
@@ -178,7 +197,7 @@ class Table:
             # Check for parallelism using the 2D cross-product
             # Parallel vectors have a cross-product of (or close to) zero
             cross_product = vec_ref[0] * vec[1] - vec_ref[1] * vec[0]
-            if abs(cross_product) < 1e-6: # A tolerance for near-parallel lines
+            if abs(cross_product) < 1e-6:  # A tolerance for near-parallel lines
                 group1.append(line)
             else:
                 group2.append(line)
@@ -190,13 +209,15 @@ class Table:
             for line in lines:
                 p1, p2 = line
                 dx, dy = p2[0] - p1[0], p2[1] - p1[1]
-                if abs(dx) > abs(dy): # More horizontal
+                if abs(dx) > abs(dy):  # More horizontal
                     group1.append(line)
-                else: # More vertical
+                else:  # More vertical
                     group2.append(line)
             if not (len(group1) == 2 and len(group2) == 2):
-                raise ValueError("Lines do not form two distinct pairs of a quadrilateral.")
-                
+                raise ValueError(
+                    "Lines do not form two distinct pairs of a quadrilateral."
+                )
+
         # 2. Calculate the 4 intersections between the groups 📐
         corners = []
         for line1 in group1:
@@ -209,5 +230,5 @@ class Table:
         corners = sorted(corners, key=lambda p: p[1])
         top_corners = sorted(corners[:2], key=lambda p: p[0])
         bottom_corners = sorted(corners[2:], key=lambda p: p[0], reverse=True)
-        
+
         return top_corners + bottom_corners

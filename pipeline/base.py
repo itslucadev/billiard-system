@@ -5,7 +5,7 @@ from typing import List, Optional
 import numpy as np
 
 from models import Ball, HitEvent
-from modules import HitDetector, MotionManager, Table, TrackerState
+from modules import EpisodeManager, MotionManager, Table, TrackerState
 
 logger = logging.getLogger("SYSTEM")
 
@@ -13,8 +13,8 @@ logger = logging.getLogger("SYSTEM")
 @dataclass
 class Ctx:
     index: int
-    original_frame: np.ndarray  # BGR
-    warped_frame: Optional[np.ndarray] = None  # Warped BGR
+    original_frame: np.ndarray
+    warped_frame: Optional[np.ndarray] = None
     balls: List[Ball] = field(default_factory=list)
     hits: List[HitEvent] = field(default_factory=list)
     annotated: Optional[np.ndarray] = None
@@ -24,8 +24,8 @@ class Ctx:
 class GlobalContext:
     table: Table
     tracker_state: TrackerState
-    hit_detector: HitDetector
     motion_manager: MotionManager
+    episode_manager: EpisodeManager
 
 
 class BilliardSystem:

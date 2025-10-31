@@ -6,13 +6,13 @@ import coloredlogs
 import cv2 as cv
 import supervision as sv
 
-from modules import HitDetector, Table, TrackerState
+from modules import EpisodeManager, Table, TrackerState
 from modules.motion_manager import MotionManager
 from pipeline import BilliardSystem, GlobalContext
 from pipeline.stages import (
     AnnotationStage,
     BallDetectionStage,
-    HitDetectionStage,
+    EpisodeTrackingStage,
     MovementStage,
     TableDetectionStage,
     TrackingStage,
@@ -23,7 +23,7 @@ from strategies.annotation import (
     LabelAnnotatorStrategy,
     MotionAnnotatorStrategy,
 )
-from strategies.ball_detection import DownsamplingStrategy, OpenCVBallDetectionStrategy
+from strategies.ball_detection import DownsamplingStrategy, OpenCVBallDetectionStrategy, YOLOBallDetectionStrategy
 from strategies.processing import (
     DisplayStrategy,
     SaveVideoStrategy,
@@ -87,18 +87,21 @@ def main():
 
     downsampling = DownsamplingStrategy(enabled=True)
     ball_detector = OpenCVBallDetectionStrategy(downsampling=downsampling)
+    ball_detector = YOLOBallDetectionStrategy(min_confidence=0.3)
 
     table = Table(empty_frame)
     tracker_state = TrackerState()
-    hit_detector = HitDetector()
     motion_manager = MotionManager()
+    episode_manager = EpisodeManager(table=table)
 
     context = GlobalContext(
         table=table,
         tracker_state=tracker_state,
-        hit_detector=hit_detector,
         motion_manager=motion_manager,
+        episode_manager=episode_manager,
     )
+
+    episode_manager.start()
 
     stages = [
         UndistortStage(),
@@ -115,7 +118,7 @@ def main():
             )
         ),
         MovementStage(),
-        HitDetectionStage(),
+        EpisodeTrackingStage(),
         AnnotationStage(
             annotators=[
                 CircleAnnotatorStrategy(),

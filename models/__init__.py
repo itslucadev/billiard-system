@@ -1,5 +1,14 @@
 from .ball import Ball
-from .hit import HitEvent, HitType
+from .hit import BallFrameData, Episode, EpisodeHit, HitEvent, HitType
 from .motion import Motion, MotionState
 
-__all__ = ["Ball", "HitEvent", "HitType", "Motion", "MotionState"]
+__all__ = [
+    "Ball",
+    "BallFrameData",
+    "Episode",
+    "EpisodeHit",
+    "HitEvent",
+    "HitType",
+    "Motion",
+    "MotionState",
+]
