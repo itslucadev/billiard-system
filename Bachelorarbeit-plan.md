@@ -1,4 +1,4 @@
-### **Ziele der Bachelorarbeit – Automatisches Billiard-Training-System**
+### **Ziele der Bachelorarbeit – Automatisches Billiard Trainingssystem**
 
 #### **1. Datenerfassung & Vorverarbeitung**
 
