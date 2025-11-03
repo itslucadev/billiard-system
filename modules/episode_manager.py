@@ -24,8 +24,9 @@ class EpisodeState(Enum):
 
 
 class EpisodeManager:
-    def __init__(self, table: Table):
+    def __init__(self, table: Table, global_context=None):
         self.table = table
+        self.global_context = global_context
         self.state = EpisodeState.IDLE
         self.stationary_frame_count = 0
 
@@ -38,6 +39,7 @@ class EpisodeManager:
         self.episode_queue: queue.Queue = queue.Queue()
         self.processing_thread: Optional[threading.Thread] = None
         self.shutdown_event = threading.Event()
+        self.should_stop_processing = False
 
         self._ensure_output_dir()
 
@@ -58,6 +60,11 @@ class EpisodeManager:
 
     def update(self, frame_num: int, balls: List[Ball]) -> None:
         """Update episode manager with current frame data."""
+        if self.should_stop_processing:
+            import sys
+
+            sys.exit(1)
+
         if not balls:
             return
 
@@ -175,6 +182,9 @@ class EpisodeManager:
 
         self._log_episode_summary(episode)
         self._export_to_json(episode)
+
+        if self.global_context and self.global_context.exercise_validator:
+            self.global_context.exercise_validator.validate_episode_goals(episode)
 
     def _classify_hits(self, episode: Episode) -> List[EpisodeHit]:
         """Classify all hits in the episode."""

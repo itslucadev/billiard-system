@@ -1,6 +1,6 @@
 import logging
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Any, List, Optional
 
 import numpy as np
 
@@ -26,6 +26,7 @@ class GlobalContext:
     tracker_state: TrackerState
     motion_manager: MotionManager
     episode_manager: EpisodeManager
+    exercise_validator: Optional[Any] = None
 
 
 class BilliardSystem:

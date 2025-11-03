@@ -18,11 +18,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from __future__ import print_function
 
+import logging
 from pprint import pformat
 from typing import List, Optional
 
-import matplotlib
 import numpy as np
+from filterpy.kalman import KalmanFilter
 from supervision import Detections
 
 from models import Ball
@@ -36,12 +37,6 @@ from .utils import (
     iou_batch,
     linear_assignment,
 )
-
-matplotlib.use("Agg")
-
-import logging
-
-from filterpy.kalman import KalmanFilter
 
 logger = logging.getLogger("SORT")
 
@@ -275,7 +270,9 @@ class SortTrackingStrategy(TrackingStrategy):
             if len(balls) == 0:
                 raise ValueError("First frame must contain at least one ball detection")
             self.max_allowed_trackers = len(balls)
-            logger.info(f"Tracker initialized with max {self.max_allowed_trackers} balls")
+            logger.info(
+                f"Tracker initialized with max {self.max_allowed_trackers} balls"
+            )
 
         input = self._to_sort_input(balls)
 
@@ -314,7 +311,7 @@ class SortTrackingStrategy(TrackingStrategy):
             for i in unmatched_dets:
                 if len(self.available_ids) == 0:
                     raise RuntimeError("No available tracker IDs remaining")
-                
+
                 trk = KalmanBoxTracker(input[i, :])
                 assigned_id = self.available_ids.pop()
                 trk.id = assigned_id
@@ -323,7 +320,9 @@ class SortTrackingStrategy(TrackingStrategy):
             self.is_initialized = True
         else:
             if len(unmatched_dets) > 0:
-                logger.debug(f"Ignoring {len(unmatched_dets)} false detections (post-initialization)")
+                logger.debug(
+                    f"Ignoring {len(unmatched_dets)} false detections (post-initialization)"
+                )
 
         i = len(self.trackers)
         for trk in reversed(self.trackers):
@@ -353,11 +352,6 @@ class SortTrackingStrategy(TrackingStrategy):
             return Ball.empty()
 
         tracks = np.concatenate(ret)
-
-        # unmatched_tracks_detections = self._fill_unmatched_tracks_with_history(
-        #     unmatched_trks, tracker
-        # )
-        unmatched_tracks_detections = []
 
         detections = self._sort_tracks_to_balls(tracks, balls)
 
@@ -419,7 +413,6 @@ class SortTrackingStrategy(TrackingStrategy):
             # --- Defaults ---
             class_id = None
             confidence = 1.0
-            color = None
             extra = {}
 
             # --- Match with the closest detection ---
@@ -448,53 +441,6 @@ class SortTrackingStrategy(TrackingStrategy):
             balls.append(ball)
 
         return balls
-
-    def _fill_unmatched_tracks_with_history(
-        self,
-        unmatched_tracks: List[int],
-        tracker_state: TrackerState,
-    ):
-        """
-        Reconstructs metadata (class_id, radius, etc.) for unmatched tracks using TrackerState.
-
-        Args:
-            unmatched_tracks: list of tracker_ids that disappeared this frame.
-            tracker_state: TrackerState instance containing balls_history.
-
-        Returns:
-            List[Ball]: reconstructed balls with last known metadata.
-        """
-
-        if tracker_state is None or not tracker_state.get_history():
-            return []
-
-        history = tracker_state.get_history()
-        reconstructed_balls: List[Ball] = []
-
-        for tracker_id in unmatched_tracks:
-            found_ball = None
-
-            # search backwards for the most recent occurrence of this tracker_id
-            for past_frame_balls in reversed(history):
-                for b in past_frame_balls:
-                    if b.tracker_id == tracker_id:
-                        found_ball = Ball(
-                            x=b.x,
-                            y=b.y,
-                            radius=b.radius,
-                            tracker_id=b.tracker_id,
-                            class_id=b.class_id,
-                            confidence=b.confidence,
-                            extra=b.extra.copy(),
-                        )
-                        break
-                if found_ball:
-                    break
-
-            if found_ball:
-                reconstructed_balls.append(found_ball)
-
-        return reconstructed_balls
 
     def _to_sort_input(self, balls: List[Ball]) -> np.ndarray:
         """

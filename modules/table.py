@@ -52,6 +52,7 @@ class Table:
             return
 
         self.table_contour = max(contours, key=cv.contourArea)
+
         peri = cv.arcLength(self.table_contour, True)
         approx = cv.approxPolyDP(self.table_contour, 0.01 * peri, True)
         self.table_hull = cv.convexHull(approx)

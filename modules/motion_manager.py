@@ -19,11 +19,9 @@ class MotionManager:
     def __init__(self):
         self.kalman_filters: Dict[int, cv.KalmanFilter] = {}
         self.dt = MovementConfig.DT
-        self.v_on = MovementConfig.V_ON
-        self.v_off = MovementConfig.V_OFF
+        self.v_active = MovementConfig.V_ACTIVE
         self.confirm_frames = MovementConfig.CONFIRM_FRAMES
 
-        # Frames to boost Q factor for Kalman filter [tracker_id: frames]
         self.q_boost_frames: Dict[int, int] = {}
 
     def compute_motion_for_ball(self, ball: Ball, prev_balls: List[Ball]) -> Motion:
@@ -57,7 +55,13 @@ class MotionManager:
             motion.acceleration,
             motion.predicted_position,
             motion.predicted_velocity,
-        ) = self._compute_smoothed_motion(kalman_filter, prev_motion, ball)
+        ) = self._compute_smoothed_motion(
+            kalman_filter,
+            prev_motion,
+            ball,
+            motion.raw_velocity,
+            motion.raw_acceleration,
+        )
 
         # Update state machine
         prev_state = prev_motion.state if prev_motion else MotionState.STATIONARY
@@ -103,6 +107,8 @@ class MotionManager:
         kf: cv.KalmanFilter,
         prev_motion: Motion,
         ball: Ball,
+        raw_velocity: np.ndarray,
+        raw_acceleration: np.ndarray,
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Compute smoothed motion using Kalman filter."""
         self.adjust_process_noise_cov_boost(ball.tracker_id, kf)
@@ -120,9 +126,21 @@ class MotionManager:
         else:
             acceleration_vector = (velocity_vector - prev_motion.velocity) / self.dt
 
+        smoothed_speed = np.linalg.norm(velocity_vector)
+        smoothed_acc = np.linalg.norm(acceleration_vector)
+        raw_speed = np.linalg.norm(raw_velocity)
+        raw_acc = np.linalg.norm(raw_acceleration)
+
+        position_change = np.linalg.norm(np.array([ball.x, ball.y]) - pred_pos)
+        prev_vel_norm = prev_motion.speed if prev_motion else 0.0
+
         logger.debug(
-            f"Computed smoothed movement for ball {ball.tracker_id}: "
-            f"VEL={np.linalg.norm(velocity_vector):.3f}, ACC={np.linalg.norm(acceleration_vector):.3f}"
+            f"Ball {ball.tracker_id} motion: "
+            f"raw_vel={raw_speed:.2f} raw_acc={raw_acc:.2f} | "
+            f"smoothed_vel={smoothed_speed:.2f} smoothed_acc={smoothed_acc:.2f} | "
+            f"prev_vel={prev_vel_norm:.2f} | "
+            f"pos_change={position_change:.2f}px | "
+            f"pos=({ball.x:.1f},{ball.y:.1f}) pred_pos=({pred_pos[0]:.1f},{pred_pos[1]:.1f})"
         )
 
         return velocity_vector, acceleration_vector, pred_pos, pred_vel
@@ -136,29 +154,47 @@ class MotionManager:
     ) -> Tuple[MotionState, int]:
         """Update the motion state machine with hysteresis."""
         new_state = prev_state
+        transition_counter = (
+            frames_in_state 
+        )
 
-        # Transition logic with hysteresis
-        if prev_state == MotionState.STATIONARY and smoothed_speed > self.v_on:
-            frames_in_state += 1
-            if frames_in_state >= self.confirm_frames:
-                new_state = MotionState.MOVING
-                frames_in_state = 0
-                logger.info(
-                    f"Ball {tracker_id} state changed: STATIONARY -> MOVING (speed={smoothed_speed:.2f})"
+        if prev_state == MotionState.STATIONARY:
+            if smoothed_speed > self.v_active:
+                transition_counter += 1
+                logger.debug(
+                    f"Ball {tracker_id} STATIONARY->MOVING check: "
+                    f"speed={smoothed_speed:.2f} > {self.v_active:.2f} "
+                    f"(confirm: {transition_counter}/{self.confirm_frames})"
                 )
-        elif prev_state == MotionState.MOVING and smoothed_speed < self.v_off:
-            frames_in_state += 1
-            if frames_in_state >= self.confirm_frames:
-                new_state = MotionState.STATIONARY
-                frames_in_state = 0
-                logger.info(
-                    f"Ball {tracker_id} state changed: MOVING -> STATIONARY (speed={smoothed_speed:.2f})"
-                )
-        else:
-            # Stable state — increment counter
-            frames_in_state += 1
+                if transition_counter >= self.confirm_frames:
+                    new_state = MotionState.MOVING
+                    transition_counter = 0  # Reset counter after transition
+                    logger.info(
+                        f"Ball {tracker_id} state changed: STATIONARY -> MOVING "
+                        f"(speed={smoothed_speed:.2f} px/s, confirmed after {self.confirm_frames} frames)"
+                    )
+            else:
+                transition_counter = 0
 
-        return new_state, frames_in_state
+        elif prev_state == MotionState.MOVING:
+            if smoothed_speed < self.v_active:
+                transition_counter += 1
+                logger.debug(
+                    f"Ball {tracker_id} MOVING->STATIONARY check: "
+                    f"speed={smoothed_speed:.2f} < {self.v_active:.2f} "
+                    f"(confirm: {transition_counter}/{self.confirm_frames})"
+                )
+                if transition_counter >= self.confirm_frames:
+                    new_state = MotionState.STATIONARY
+                    transition_counter = 0  
+                    logger.info(
+                        f"Ball {tracker_id} state changed: MOVING -> STATIONARY "
+                        f"(speed={smoothed_speed:.2f} px/s, confirmed after {self.confirm_frames} frames)"
+                    )
+            else:
+                transition_counter = 0
+
+        return new_state, transition_counter
 
     def _compute_raw_motion(
         self, prev_balls: List[Ball], curr_ball: Ball
@@ -171,10 +207,6 @@ class MotionManager:
             )
         else:
             acceleration = np.zeros(2)
-
-        logger.debug(
-            f"Computed raw movement for ball {curr_ball.tracker_id}: VEL={np.linalg.norm(velocity):.3f}, ACC={np.linalg.norm(acceleration):.3f}",
-        )
 
         return velocity, acceleration
 
@@ -201,15 +233,11 @@ class MotionManager:
             return
 
         kf = self.kalman_filters[tracker_id]
-
-        # Update state: position in px, velocity converted to px/frame
         kf.statePost[:2] = np.float32(pos)
         kf.statePost[2:] = np.float32(vel_px_s * self.dt)
 
-        # 🟢 Soft reset: moderate uncertainty (no blow-up)
         kf.errorCovPost = np.diag([50.0, 50.0, 25.0, 25.0]).astype(np.float32)
 
-        # 🟢 Activate Q boost for next 5 frames
         self.q_boost_frames[tracker_id] = 5
 
         logger.info(f"Soft-reset Kalman for ball {tracker_id} with Q boost (5 frames)")
@@ -220,11 +248,10 @@ class MotionManager:
                 kf.processNoiseCov = (
                     np.eye(4, dtype=np.float32)
                     * MovementConfig.PROCESS_NOISE_COV
-                    * 10.0  # ⬅️ Q ×10 for stability
+                    * 10.0 
                 )
                 self.q_boost_frames[tracker_id] -= 1
             else:
-                # restore normal Q after 5 frames
                 kf.processNoiseCov = (
                     np.eye(4, dtype=np.float32) * MovementConfig.PROCESS_NOISE_COV
                 )

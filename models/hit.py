@@ -87,8 +87,6 @@ class EpisodeHit:
 
 @dataclass
 class Episode:
-    """Complete episode data from stillstand to stillstand."""
-
     start_frame: int
     end_frame: int
     balls_data: Dict[int, List[BallFrameData]] = field(default_factory=dict)

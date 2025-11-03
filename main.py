@@ -6,7 +6,13 @@ import coloredlogs
 import cv2 as cv
 import supervision as sv
 
-from modules import EpisodeManager, Table, TrackerState
+from modules import (
+    EpisodeManager,
+    ExerciseSetupError,
+    ExerciseValidator,
+    Table,
+    TrackerState,
+)
 from modules.motion_manager import MotionManager
 from pipeline import BilliardSystem, GlobalContext
 from pipeline.stages import (
@@ -23,7 +29,9 @@ from strategies.annotation import (
     LabelAnnotatorStrategy,
     MotionAnnotatorStrategy,
 )
-from strategies.ball_detection import DownsamplingStrategy, OpenCVBallDetectionStrategy, YOLOBallDetectionStrategy
+from strategies.ball_detection import (
+    YOLOBallDetectionStrategy,
+)
 from strategies.processing import (
     DisplayStrategy,
     SaveVideoStrategy,
@@ -35,7 +43,7 @@ logger = logging.getLogger("billiard-system")
 coloredlogs.DEFAULT_DATE_FORMAT = "%H:%M:%S"
 
 VIDEO_PATH = Path("assets/!exercises/0002/success_2.mp4")
-
+EMPTY_FRAME = cv.imread("assets/table_gray.png")
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Billiard System Video Processing")
@@ -57,6 +65,11 @@ def parse_args():
         "--log-file",
         action="store_true",
         help="Log to file instead of terminal (saves to billiard-system.log)",
+    )
+    parser.add_argument(
+        "--exercise",
+        type=str,
+        help="Path to exercise JSON file for automatic validation",
     )
 
     args = parser.parse_args()
@@ -82,24 +95,38 @@ def main():
             level="INFO",
             fmt="%(asctime)s %(levelname)s %(name)s: %(message)s",
         )
+    
 
-    empty_frame = cv.imread("assets/table_gray.png")
+    # downsampling = DownsamplingStrategy(enabled=True)
+    # ball_detector = OpenCVBallDetectionStrategy(downsampling=downsampling)
+    ball_detector = YOLOBallDetectionStrategy(min_confidence=0.5)
 
-    downsampling = DownsamplingStrategy(enabled=True)
-    ball_detector = OpenCVBallDetectionStrategy(downsampling=downsampling)
-    ball_detector = YOLOBallDetectionStrategy(min_confidence=0.3)
-
-    table = Table(empty_frame)
+    table = Table(EMPTY_FRAME)
     tracker_state = TrackerState()
     motion_manager = MotionManager()
-    episode_manager = EpisodeManager(table=table)
 
     context = GlobalContext(
         table=table,
         tracker_state=tracker_state,
         motion_manager=motion_manager,
-        episode_manager=episode_manager,
+        episode_manager=None,
+        exercise_validator=None,
     )
+
+    episode_manager = EpisodeManager(table=table, global_context=context)
+    context.episode_manager = episode_manager
+
+    exercise_validator = None
+    if args.exercise:
+        try:
+            exercise_validator = ExerciseValidator(
+                args.exercise, table, episode_manager
+            )
+            context.exercise_validator = exercise_validator
+            logger.info(f"Exercise validation enabled: {args.exercise}")
+        except ExerciseSetupError as e:
+            logger.error(f"Failed to load exercise: {e}")
+            return
 
     episode_manager.start()
 
