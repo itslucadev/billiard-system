@@ -1,63 +1,39 @@
-# 📌 Projektname: [Noch festzulegen] – Automatisches Billard-Scoring-System
+### **Ziele der Bachelorarbeit – Automatisches Billiard Trainingssystem**
 
-## 🏆 Projektbeschreibung
-Dieses Projekt entwickelt ein KI-gestütztes Objekterkennungssystem zur **automatischen Erkennung von Billardspielen**.
-Es ermöglicht das **automatische Score-Tracking** und unterstützt in Zukunft **Schiedsrichterentscheidungen** durch die Identifikation von Fouls.
+#### **1. Datenerfassung & Vorverarbeitung**
 
-## 🎯 Ziele des Projekts
-1. **Erkennung von Billard-Objekten** (Bälle, Cue, Taschen, Tisch)
-2. **Tracking von Ballbewegungen** und Simulation der Spielphysik
-3. **Spielanalyse & Regelvalidierung** (z. B. Foulerkennung, Punkteberechnung)
-4. **Realtime-Optimierung & Performance-Steigerung**
+- **Erfassung von Videomaterial**
+- **Bildstabilisierung & Korrektur** (Entzerrung von Verzerrungen, Perspektivenkorrektur)
 
----
+#### **2. Tisch- und Objekterkennung**
 
-## 🚀 Technologie-Stack
-- **Programmiersprache**: Python (für Objekterkennung & KI)
-- **Bibliotheken**: OpenCV (Bildverarbeitung), weitere KI-Modelle (später festgelegt)
-- **Architektur**: Lokales Echtzeitprogramm ohne Backend
+- **Tischerkennung** ✅
+- **Taschenerkennung** ❌
+- **Erkennung der Bälle & des Cues** ✅❌
+- **Unterscheidung der Kugeln** ⚠️
 
----
+#### **3. Virtuelle Repräsentation & Simulation**
 
-## 📦 Installation & Setup
-*Hinweis: Das Projekt befindet sich noch in einer frühen Entwicklungsphase.*
+- **Rekonstruktion eines virtuellen Billardtisches**
+- **Ball-Tracking & Bewegungserkennung**
+- **Simulation von Ballbewegungen**
 
-### 1️⃣ Abhängigkeiten installieren
-pip install opencv-python numpy
-Weitere Pakete werden mit der Entwicklung ergänzt.
+#### **4. Spielanalyse & Regelvalidierung**
 
----
+- **Identifikation von Stößen** (Cue-Kontakt mit Ball, Vektoren für Kugeln)
+- **Erkennung von Fouls** (z. B. falscher Ballkontakt, keine Bande berührt, kein Kontakt)
+- **Erfassung fallender Bälle & Endspiel-Detektion** (Kollisionsprüfung mit Taschen)
+- **Trainingsbewertung** (Spielregeln implementieren, Übungen bewerten und speichern)
 
-## 🔍 Projektstruktur
-📂 /src       - Quellcode für Objekterkennung & Tracking
-📂 /models    - Mögliche KI-Modelle zur Objekterkennung
-📂 /data      - Test-Videos und Trainingsdaten
-📄 main.py    - Hauptprogramm
+#### **5. Realtime-Optimierung & Performance**
 
----
+- **Parallele Verarbeitung**
+- **Optimierung der Latenz**
 
-## 🏓 Hauptfunktionen
-✅ **Erkennung des Billardtisches & der Taschen**
-✅ **Tracking der Kugeln & Cue-Erkennung**
-✅ **Simulation der Ballbewegungen & Kollisionen**
-🔜 **Erkennung von Fouls & Regelverstöße**
-🔜 **Gewinnerermittlung & Score-Tracking**
+### **Herausforderungen**
 
----
-
-## ⚠ Herausforderungen & offene Probleme
-- **Schlechte Beleuchtung & Reflexionen auf den Kugeln**
-- **Überlappende Objekte erschweren Tracking**
-- **Hohe Rechenlast für Echtzeitverarbeitung**
-- **Perspektivenkorrektur für verschiedene Kamera-Winkel**
-
----
-
-## 📜 Lizenz
-🔒 **Das Projekt ist nicht Open Source** und wird in Zusammenarbeit mit der Universität entwickelt.
-Die genaue Lizenz wird später festgelegt.
-
----
-
-## 📌 Weiterführende Informationen
-Siehe die Bachelorarbeit für genauere **technische Details** und den Entwicklungsplan.
+- **Schlechte Beleuchtung**
+- **Dreckige Kugeln/Tisch**
+- **Kamera-FPS zu langsam**
+- **Hohe Rechenlast in Echtzeit**
+- **Überlappende Objekte (Bälle vor anderen Bällen)**
