@@ -46,7 +46,6 @@ class Motion:
     # ================ DERIVED PROPERTIES =================
     # =====================================================
 
-    # ----- measured -----
     @property
     def direction(self) -> np.ndarray:
         norm = np.linalg.norm(self.velocity)
@@ -64,7 +63,6 @@ class Motion:
     def acceleration_value(self) -> float:
         return np.linalg.norm(self.acceleration)
 
-    # ----- raw -----
     @property
     def raw_direction(self) -> np.ndarray:
         norm = np.linalg.norm(self.raw_velocity)
