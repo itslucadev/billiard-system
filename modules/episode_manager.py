@@ -44,7 +44,6 @@ class EpisodeManager:
         self._ensure_output_dir()
 
     def start(self):
-        """Start the background episode processing thread."""
         self.processing_thread = threading.Thread(
             target=self._process_episodes_worker, daemon=True
         )
@@ -52,14 +51,12 @@ class EpisodeManager:
         logger.info("Episode manager background thread started")
 
     def stop(self):
-        """Stop the background episode processing thread."""
         self.shutdown_event.set()
         if self.processing_thread:
             self.processing_thread.join(timeout=5)
         logger.info("Episode manager stopped")
 
     def update(self, frame_num: int, balls: List[Ball]) -> None:
-        """Update episode manager with current frame data."""
         if self.should_stop_processing:
             import sys
 
@@ -91,7 +88,6 @@ class EpisodeManager:
                 self.stationary_frame_count = 0
 
     def _start_episode(self, frame_num: int, balls: List[Ball]) -> None:
-        """Start recording a new episode."""
         self.state = EpisodeState.RECORDING
         self.current_episode_start_frame = frame_num
         self.current_episode_balls_data = defaultdict(list)
@@ -128,7 +124,6 @@ class EpisodeManager:
             self.current_episode_balls_data[ball.tracker_id].append(ball_data)
 
     def _end_episode(self, frame_num: int, balls: List[Ball]) -> None:
-        """End the current episode and queue it for analysis."""
         if self.current_episode_start_frame is None:
             return
 
@@ -159,7 +154,6 @@ class EpisodeManager:
         self.stationary_frame_count = 0
 
     def _process_episodes_worker(self) -> None:
-        """Background worker thread that processes queued episodes."""
         logger.info("Episode processing worker started")
 
         while not self.shutdown_event.is_set():
@@ -173,7 +167,6 @@ class EpisodeManager:
         logger.info("Episode processing worker stopped")
 
     def _analyze_and_export_episode(self, episode: Episode) -> None:
-        """Analyze hits in episode and export to JSON."""
         logger.info(
             f"Analyzing episode (frames {episode.start_frame}-{episode.end_frame})"
         )
@@ -187,7 +180,6 @@ class EpisodeManager:
             self.global_context.exercise_validator.validate_episode_goals(episode)
 
     def _classify_hits(self, episode: Episode) -> List[EpisodeHit]:
-        """Classify all hits in the episode."""
         hits: List[EpisodeHit] = []
 
         hits.extend(self._detect_cue_to_ball(episode))
@@ -201,7 +193,6 @@ class EpisodeManager:
     def _build_ball_kdtree(
         self, frame_data: Dict[int, BallFrameData]
     ) -> Tuple[Optional[cKDTree], Dict[int, int]]:
-        """Build KD Tree from ball positions for spatial queries."""
         if not frame_data:
             return None, {}
 
@@ -225,7 +216,6 @@ class EpisodeManager:
         radius: float,
         index_to_ball_id: Dict[int, int],
     ) -> List[int]:
-        """Find balls within radius using KD Tree."""
         if kdtree is None or not index_to_ball_id:
             return []
 
@@ -240,11 +230,6 @@ class EpisodeManager:
         vel2: np.ndarray,
         dt: float,
     ) -> Tuple[bool, Optional[float]]:
-        """Check if two trajectory segments intersect.
-
-        Returns:
-            (intersects, t) where t is the intersection time (0-1) if intersects, else None
-        """
         p1_start = pos1
         p1_end = pos1 + vel1 * dt
         p2_start = pos2
@@ -295,11 +280,6 @@ class EpisodeManager:
     def _trajectory_hits_edge(
         self, pos: np.ndarray, vel: np.ndarray, dt: float
     ) -> Tuple[bool, Optional[float], Optional[np.ndarray]]:
-        """Check if trajectory hits table edge between frames.
-
-        Returns:
-            (hits_edge, t_at_hit, hit_position) where t_at_hit is time (0-1) when edge is hit
-        """
         steps = EpisodeConfig.TRAJECTORY_INTERPOLATION_STEPS
         prev_dist = self.table.distance_to_edge(pos)
 
@@ -321,11 +301,6 @@ class EpisodeManager:
     def _velocity_change_magnitude(
         self, vel_before: np.ndarray, vel_after: np.ndarray
     ) -> Tuple[float, float]:
-        """Calculate velocity change magnitude and direction change.
-
-        Returns:
-            (magnitude_change, angle_change) in px/s and radians
-        """
         mag_before = np.linalg.norm(vel_before)
         mag_after = np.linalg.norm(vel_after)
         magnitude_change = abs(mag_after - mag_before)
@@ -376,7 +351,6 @@ class EpisodeManager:
         return dot < -0.5
 
     def _detect_cue_to_ball(self, episode: Episode) -> List[EpisodeHit]:
-        """Detect cue-to-ball hit (first ball to move)."""
         hits = []
 
         first_moving_frame = None
@@ -417,7 +391,6 @@ class EpisodeManager:
         return hits
 
     def _detect_ball_to_ball(self, episode: Episode) -> List[EpisodeHit]:
-        """Detect ball-to-ball collisions using trajectory analysis."""
         hits = []
         ball_ids = list(episode.balls_data.keys())
 
@@ -540,7 +513,6 @@ class EpisodeManager:
         return hits
 
     def _detect_ball_to_cushion(self, episode: Episode) -> List[EpisodeHit]:
-        """Detect ball-to-cushion hits using trajectory analysis."""
         hits = []
         dt = MovementConfig.DT
 
@@ -629,7 +601,6 @@ class EpisodeManager:
         return hits
 
     def _detect_ball_to_pocket(self, episode: Episode) -> List[EpisodeHit]:
-        """Detect ball-to-pocket events by verifying ball was near edge before disappearance."""
         hits = []
 
         ball_ids_at_start = set(episode.metadata.get("ball_ids_at_start", []))
@@ -679,7 +650,6 @@ class EpisodeManager:
         return hits
 
     def _log_episode_summary(self, episode: Episode) -> None:
-        """Log summary of episode hits."""
         hit_counts = defaultdict(int)
         for hit in episode.hits:
             hit_counts[hit.type.name] += 1
@@ -693,7 +663,6 @@ class EpisodeManager:
             logger.info(f"  {hit_type}: {count}")
 
     def _export_to_json(self, episode: Episode) -> None:
-        """Export episode data to JSON file."""
         filename = f"episode-frame-{episode.start_frame}-{episode.end_frame}.json"
         filepath = Path(EpisodeConfig.EPISODE_OUTPUT_DIR) / filename
 
@@ -705,6 +674,5 @@ class EpisodeManager:
         logger.info(f"Episode exported to {filepath}")
 
     def _ensure_output_dir(self) -> None:
-        """Ensure the output directory exists."""
         output_dir = Path(EpisodeConfig.EPISODE_OUTPUT_DIR)
         output_dir.mkdir(parents=True, exist_ok=True)
