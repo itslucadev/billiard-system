@@ -8,11 +8,6 @@ logger = logging.getLogger("MOVEMENT")
 
 
 class MovementStage(Stage):
-    """
-    Computes movement for all balls using MotionManager.
-    NEEDS TO BE AFTER TRACKING STAGE
-    """
-
     name = "movement"
 
     def process(self, ctx: Ctx, g: GlobalContext) -> Ctx:
@@ -31,7 +26,6 @@ class MovementStage(Stage):
             if prev_balls is None or len(prev_balls) == 0:
                 continue
 
-            # Use MotionManager to compute motion
             ball.motion = g.motion_manager.compute_motion_for_ball(ball, prev_balls)
 
         ctx.balls = [ball for ball in current_balls_by_id.values()]

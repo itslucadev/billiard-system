@@ -10,11 +10,6 @@ logger = logging.getLogger("TABLE")
 
 
 class Table:
-    """
-    Handle the geometry of the table
-    Empty frame needed to initialize the table geometry
-    """
-
     def __init__(self, empty_frame: np.ndarray):
         self.mask: Optional[np.ndarray] = None
         self.table_contour: Optional[np.ndarray] = None
@@ -195,17 +190,13 @@ class Table:
         for line in lines[1:]:
             p1, p2 = line
             vec = (p2[0] - p1[0], p2[1] - p1[1])
-            # Check for parallelism using the 2D cross-product
-            # Parallel vectors have a cross-product of (or close to) zero
             cross_product = vec_ref[0] * vec[1] - vec_ref[1] * vec[0]
-            if abs(cross_product) < 1e-6:  # A tolerance for near-parallel lines
+            if abs(cross_product) < 1e-6:
                 group1.append(line)
             else:
                 group2.append(line)
 
-        # Sanity check to ensure the lines formed two pairs
         if not (len(group1) == 2 and len(group2) == 2):
-            # Fallback to a simpler, more robust classification for skewed shapes
             group1, group2 = [], []
             for line in lines:
                 p1, p2 = line
@@ -219,7 +210,6 @@ class Table:
                     "Lines do not form two distinct pairs of a quadrilateral."
                 )
 
-        # 2. Calculate the 4 intersections between the groups 📐
         corners = []
         for line1 in group1:
             for line2 in group2:
@@ -227,7 +217,6 @@ class Table:
                 if point:
                     corners.append(point)
 
-        # 3. Sort corners for a consistent order: TL, TR, BR, BL
         corners = sorted(corners, key=lambda p: p[1])
         top_corners = sorted(corners[:2], key=lambda p: p[0])
         bottom_corners = sorted(corners[2:], key=lambda p: p[0], reverse=True)

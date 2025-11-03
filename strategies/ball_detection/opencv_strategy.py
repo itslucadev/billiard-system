@@ -14,11 +14,6 @@ logger = logging.getLogger("BALL_DETECTION")
 
 
 class DownsamplingStrategy:
-    """
-    Defines how to downsample and rescale coordinates.
-    Keeps detection independent of scaling logic.
-    """
-
     def __init__(self, enabled: bool = False, factor: int = 2):
         self.enabled = enabled
         self.factor = factor
@@ -33,11 +28,6 @@ class DownsamplingStrategy:
 
 
 class OpenCVBallDetectionStrategy(BallDetectionStrategy):
-    """
-    OpenCV-based multi-method ball detection strategy.
-    Works with a dynamic reference frame (passed from stage).
-    """
-
     def __init__(self, downsampling: Optional[DownsamplingStrategy] = None):
         self.downsampling = downsampling or DownsamplingStrategy(False)
 
@@ -148,7 +138,6 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
 
         return balls
 
-    # ------------------------------------------------------------------
     def detect(
         self,
         current_frame: np.ndarray,
@@ -167,8 +156,7 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
         diff = cv.absdiff(reference, current)
         diff_gray = cv.cvtColor(diff, cv.COLOR_BGR2GRAY)
 
-        cv.imshow("Diff", diff)
-        # cv.imwrite("diff.png", diff)
+        # cv.imshow("Diff", diff)
 
         roi_offset = 30
         h, w = diff_gray.shape[:2]
@@ -181,22 +169,17 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
         thresh_otsu_val = threshold_otsu(blurred)
         thresh = (blurred > thresh_otsu_val).astype(np.uint8) * 255
 
-        cv.imshow("Thresh Otsu", thresh)
+        # cv.imshow("Thresh Otsu", thresh)
 
         kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (5, 5))
 
         thresh = cv.morphologyEx(thresh, cv.MORPH_CLOSE, kernel, iterations=2)
         thresh = cv.morphologyEx(thresh, cv.MORPH_OPEN, kernel, iterations=1)
 
-        cv.imshow("Thresh after morph", thresh)
-        # cv.imwrite("threshold.png", thresh)
-
-        cv.imshow("Thresh", thresh)
+        # cv.imshow("Thresh after morph", thresh)
 
         contours, _ = cv.findContours(thresh, cv.RETR_TREE, cv.CHAIN_APPROX_SIMPLE)
         balls: List[Ball] = []
-
-        roi_h, roi_w = diff_gray_roi.shape[:2]
 
         with ThreadPoolExecutor() as executor:
             futures = [
@@ -217,12 +200,5 @@ class OpenCVBallDetectionStrategy(BallDetectionStrategy):
             for future in as_completed(futures):
                 contour_balls = future.result()
                 balls.extend(contour_balls)
-
-        # copy_frame = current_frame.copy()
-        # for ball in balls:
-        #     cv.circle(
-        #         copy_frame, (int(ball.x), int(ball.y)), int(ball.radius), (0, 255, 0), 2
-        #     )
-        # cv.imshow("Ball Detection Results", copy_frame)
 
         return self._merge_duplicates(balls, dist_thresh=min_dist)

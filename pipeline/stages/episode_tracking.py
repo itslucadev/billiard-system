@@ -15,4 +15,3 @@ class EpisodeTrackingStage(Stage):
         g.episode_manager.update(ctx.index, ctx.balls)
 
         return ctx
-

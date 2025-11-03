@@ -1,5 +1,3 @@
-import cv2 as cv
-
 from pipeline.base import Ctx, GlobalContext, Stage
 
 

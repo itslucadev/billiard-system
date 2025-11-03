@@ -1,7 +1,3 @@
-"""
-Utility functions for pool table and ball detection
-"""
-
 import functools
 import logging
 import pickle
@@ -17,7 +13,6 @@ logger = logging.getLogger("UTILS")
 
 @functools.cache
 def _load_calibration_data() -> Tuple[np.ndarray, np.ndarray]:
-    """Load camera calibration data from pickle files."""
     try:
         with open("camera-calibration/cameraMatrix.pkl", "rb") as f:
             camera_matrix = pickle.load(f)
@@ -31,15 +26,6 @@ def _load_calibration_data() -> Tuple[np.ndarray, np.ndarray]:
 
 
 def get_undistorted_remapped_frame(frame: np.ndarray) -> np.ndarray:
-    """
-    Apply camera undistortion with remapping to a frame.
-
-    Args:
-        frame: Input frame to undistort
-
-    Returns:
-        Undistorted and cropped frame
-    """
     camera_matrix, dist_coeffs = _load_calibration_data()
 
     h, w = frame.shape[:2]
@@ -70,22 +56,13 @@ def generate_labels(detections: sv.Detections) -> List[str]:
 
 
 def find_dominant_hsv(image):
-    """
-    Find the dominant color in an image using KMeans clustering
-
-    Args:
-        image (numpy.ndarray): Image in any color format
-        n_clusters (int): Number of color clusters to find
-
-    Returns:
-        int: dominant_hue
-    """
     pixels = image.copy().reshape(-1, 3)
 
     if len(pixels) > 100000:
         step = len(pixels) // 100000
         pixels = pixels[::step]
 
+    # 3 Clusters for H, S, V
     kmeans = KMeans(n_clusters=3, n_init="auto", random_state=42).fit(pixels)
 
     # Find cluster with most pixels

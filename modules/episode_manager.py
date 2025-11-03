@@ -274,11 +274,6 @@ class EpisodeManager:
         vel2: np.ndarray,
         dt: float,
     ) -> Tuple[float, float]:
-        """Calculate minimum distance between two trajectory segments.
-
-        Returns:
-            (min_distance, t_at_min) where t_at_min is the time (0-1) when distance is minimum
-        """
         steps = EpisodeConfig.TRAJECTORY_INTERPOLATION_STEPS
         min_dist_sq = float("inf")
         t_at_min = 0.0

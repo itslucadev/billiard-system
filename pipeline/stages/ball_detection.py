@@ -15,7 +15,6 @@ class BallDetectionStage(Stage):
 
     def process(self, ctx: Ctx, g: GlobalContext) -> Ctx:
         ctx.balls = self.strategy.detect(ctx.warped_frame, g.table.empty_warped_frame)
-        # logger.debug(f"Balls: {ctx.balls}")
 
         if not ctx.balls:
             logging.warning("No balls detected")

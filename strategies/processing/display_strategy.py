@@ -35,7 +35,6 @@ class DisplayStrategy(FrameProcessingStrategy):
 
             cv.imshow("Billiard Analysis", processed)
 
-            # keyboard handling
             while True:
                 key = cv.waitKey(1) & 0xFF
                 if key == ord("q"):
@@ -54,4 +53,3 @@ class DisplayStrategy(FrameProcessingStrategy):
                     break
 
         cv.destroyAllWindows()
-        logger.info("✅ Display loop finished.")

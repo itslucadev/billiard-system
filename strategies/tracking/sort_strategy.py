@@ -44,17 +44,9 @@ np.random.seed(0)
 
 
 class KalmanBoxTracker(object):
-    """
-    This class represents the internal state of individual tracked objects observed as bbox.
-    """
-
     count = 0
 
     def __init__(self, bbox):
-        """
-        Initialises a tracker using initial bounding box.
-        """
-        # define constant velocity model
         self.kf = KalmanFilter(dim_x=7, dim_z=4)
         self.kf.F = np.array(
             [
@@ -77,9 +69,8 @@ class KalmanBoxTracker(object):
         )
 
         self.kf.R[2:, 2:] *= 10.0
-        self.kf.P[4:, 4:] *= (
-            1000.0  # give high uncertainty to the unobservable initial velocities
-        )
+        # High uncertainty to the unobservable initial velocities
+        self.kf.P[4:, 4:] *= 1000.0
         self.kf.P *= 10.0
         self.kf.Q[-1, -1] *= 0.01
         self.kf.Q[4:, 4:] *= 0.01
@@ -95,9 +86,6 @@ class KalmanBoxTracker(object):
         self.confirmed = False
 
     def update(self, bbox):
-        """
-        Updates the state vector with observed bbox.
-        """
         self.time_since_update = 0
         self.history = []
         self.hits += 1
@@ -105,9 +93,6 @@ class KalmanBoxTracker(object):
         self.kf.update(convert_bbox_to_z(bbox))
 
     def predict(self):
-        """
-        Advances the state vector and returns the predicted bounding box estimate.
-        """
         if (self.kf.x[6] + self.kf.x[2]) <= 0:
             self.kf.x[6] *= 0.0
         self.kf.predict()
@@ -119,9 +104,6 @@ class KalmanBoxTracker(object):
         return self.history[-1]
 
     def get_state(self):
-        """
-        Returns the current bounding box estimate.
-        """
         return convert_x_to_bbox(self.kf.x)
 
 
@@ -150,7 +132,6 @@ def associate_detections_to_trackers_distance_aware(
         unmatched_trackers: list of unmatched tracker indices
     """
 
-    # --- Early exit if no trackers ---
     if len(trackers) == 0:
         return (
             np.empty((0, 2), dtype=int),
@@ -178,21 +159,18 @@ def associate_detections_to_trackers_distance_aware(
     distance_matrix = np.clip(distance_matrix, 0, max_match_distance)
     norm_distance_matrix = distance_matrix / max_match_distance
 
-    # --- Combined cost matrix ---
+    # --- Combined cost matrix --- Low cost → better match
     if use_distance_matching:
-        # Low cost → better match
         cost_matrix = distance_weight * norm_distance_matrix + (1 - distance_weight) * (
             1 - iou_matrix
         )
     else:
         cost_matrix = 1 - iou_matrix
 
-    # --- Hungarian (LAPJV) assignment ---
     matched_indices = linear_assignment(cost_matrix)
     if matched_indices.ndim == 1:
         matched_indices = matched_indices.reshape(-1, 2)
 
-    # --- Unmatched lists ---
     if matched_indices.size == 0:
         unmatched_detections = list(range(len(detections)))
         unmatched_trackers = list(range(len(trackers)))
@@ -204,27 +182,18 @@ def associate_detections_to_trackers_distance_aware(
             t for t in range(len(trackers)) if t not in matched_indices[:, 1]
         ]
 
-    # --- Validate matches ---
     matches = []
     for m in matched_indices:
         d, t = m
 
-        if use_distance_matching:
-            # Reject matches if distance exceeds max_match_distance
-            if distance_matrix[d, t] > max_match_distance:
-                unmatched_detections.append(d)
-                unmatched_trackers.append(t)
-            else:
-                matches.append(m.reshape(1, 2))
+        if (use_distance_matching and distance_matrix[d, t] > max_match_distance) or (
+            not use_distance_matching and iou_matrix[d, t] < iou_threshold
+        ):
+            unmatched_detections.append(d)
+            unmatched_trackers.append(t)
         else:
-            # Reject matches if IoU below threshold
-            if iou_matrix[d, t] < iou_threshold:
-                unmatched_detections.append(d)
-                unmatched_trackers.append(t)
-            else:
-                matches.append(m.reshape(1, 2))
+            matches.append(m.reshape(1, 2))
 
-    # --- Final output formatting ---
     matches = (
         np.concatenate(matches, axis=0)
         if len(matches) > 0
@@ -303,7 +272,6 @@ class SortTrackingStrategy(TrackingStrategy):
             )
         )
 
-        # Update matched tracker
         for m in matched:
             self.trackers[m[1]].update(input[m[0], :])
 
@@ -327,10 +295,8 @@ class SortTrackingStrategy(TrackingStrategy):
         i = len(self.trackers)
         for trk in reversed(self.trackers):
             d = trk.get_state()[0]
-            # Promote tracker to confirmed once it has reached min_hits consecutively at least once
             if not trk.confirmed and trk.hit_streak >= self.min_hits:
                 trk.confirmed = True
-            # Because of min_hits some detections will not be shown for new/unconfirmed tracks
             if (trk.time_since_update < 1) and (
                 trk.confirmed
                 or trk.hit_streak >= self.min_hits
@@ -354,9 +320,6 @@ class SortTrackingStrategy(TrackingStrategy):
         tracks = np.concatenate(ret)
 
         detections = self._sort_tracks_to_balls(tracks, balls)
-
-        # if len(unmatched_tracks_detections) > 0:
-        #     detections = Ball.merge([detections, unmatched_tracks_detections])
 
         return detections
 
@@ -382,18 +345,15 @@ class SortTrackingStrategy(TrackingStrategy):
         if tracks is None or len(tracks) == 0:
             return []
 
-        # Convert SORT output to ndarray and extract tracking info
         tracks = np.asarray(tracks, dtype=float)
         tr_xyxy = tracks[:, :4]
         tr_ids = tracks[:, 4].astype(int)
 
-        # Build an array of detection boxes from current Ball list
         if not current_balls:
             det_xyxy = np.empty((0, 4), dtype=float)
         else:
             det_xyxy = np.array([b.xyxy for b in current_balls], dtype=float)
 
-        # Compute IoU between tracks and current detections
         if len(det_xyxy) > 0:
             iou = iou_batch(tr_xyxy, det_xyxy)
             matches = iou.argmax(axis=1)
@@ -410,12 +370,10 @@ class SortTrackingStrategy(TrackingStrategy):
             radius = max((x2 - x1), (y2 - y1)) / 2.0
             tracker_id = int(tr_ids[idx])
 
-            # --- Defaults ---
             class_id = None
             confidence = 1.0
             extra = {}
 
-            # --- Match with the closest detection ---
             det_idx = matches[idx]
             if (
                 det_idx >= 0
@@ -424,7 +382,6 @@ class SortTrackingStrategy(TrackingStrategy):
             ):
                 matched_ball = current_balls[det_idx]
 
-                # Copy over useful metadata
                 class_id = matched_ball.class_id
                 confidence = matched_ball.confidence or confidence
                 extra = matched_ball.extra.copy()
@@ -443,10 +400,6 @@ class SortTrackingStrategy(TrackingStrategy):
         return balls
 
     def _to_sort_input(self, balls: List[Ball]) -> np.ndarray:
-        """
-        Build Nx5 numpy array: [x1, y1, x2, y2, score] for each ball.
-        Ball.x / Ball.y are centers; convert to corners using radius.
-        """
         if not balls:
             return np.empty((0, 5), dtype=float)
 
