@@ -80,7 +80,6 @@ class Motion:
     def raw_acceleration_value(self) -> float:
         return np.linalg.norm(self.raw_acceleration)
 
-    # ----- predicted -----
     @property
     def predicted_speed(self) -> float:
         return np.linalg.norm(self.predicted_velocity)

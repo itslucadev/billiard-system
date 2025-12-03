@@ -6,8 +6,6 @@ import numpy as np
 
 
 class HitType(Enum):
-    """Type of physical hit or impact detected."""
-
     CUE_TO_BALL = auto()
     BALL_TO_BALL = auto()
     BALL_TO_CUSHION = auto()
@@ -16,8 +14,6 @@ class HitType(Enum):
 
 @dataclass
 class HitEvent:
-    """Describes a detected hit event for a single ball in one frame."""
-
     frame: int
     ball_id: int
     position: np.ndarray
@@ -37,8 +33,6 @@ class HitEvent:
 
 @dataclass
 class BallFrameData:
-    """Data for a single ball in a single frame during an episode."""
-
     tracker_id: int
     frame: int
     position: np.ndarray
@@ -51,8 +45,6 @@ class BallFrameData:
 
 @dataclass
 class EpisodeHit:
-    """Episode-level hit classification with full context."""
-
     frame: int
     type: HitType
     ball_id: int
