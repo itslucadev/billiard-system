@@ -27,6 +27,7 @@ class EpisodeManager:
     def __init__(self, table: Table, global_context=None):
         self.table = table
         self.global_context = global_context
+        self.config = EpisodeConfig()
         self.state = EpisodeState.IDLE
         self.stationary_frame_count = 0
 
@@ -82,7 +83,7 @@ class EpisodeManager:
 
             if all_stationary:
                 self.stationary_frame_count += 1
-                if self.stationary_frame_count >= EpisodeConfig.MIN_STATIONARY_FRAMES:
+                if self.stationary_frame_count >= self.config.MIN_STATIONARY_FRAMES:
                     self._end_episode(frame_num, balls)
             else:
                 self.stationary_frame_count = 0
@@ -289,8 +290,8 @@ class EpisodeManager:
             dist = self.table.distance_to_edge(p)
 
             if (
-                dist < EpisodeConfig.CUSHION_DISTANCE
-                and prev_dist >= EpisodeConfig.CUSHION_DISTANCE
+                dist < self.config.CUSHION_DISTANCE
+                and prev_dist >= self.config.CUSHION_DISTANCE
             ):
                 return True, t, p
 
@@ -323,12 +324,12 @@ class EpisodeManager:
         distance_at_frame2: float,
     ) -> int:
         """Estimate exact collision frame between two frames based on distance."""
-        if distance_at_frame1 <= EpisodeConfig.BALL_COLLISION_DISTANCE:
+        if distance_at_frame1 <= self.config.BALL_COLLISION_DISTANCE:
             return frame1
-        if distance_at_frame2 <= EpisodeConfig.BALL_COLLISION_DISTANCE:
+        if distance_at_frame2 <= self.config.BALL_COLLISION_DISTANCE:
             return frame2
 
-        t = (EpisodeConfig.BALL_COLLISION_DISTANCE - distance_at_frame1) / (
+        t = (self.config.BALL_COLLISION_DISTANCE - distance_at_frame1) / (
             distance_at_frame2 - distance_at_frame1
         )
         t = np.clip(t, 0.0, 1.0)
@@ -432,7 +433,7 @@ class EpisodeManager:
                 nearby_ball_ids = self._find_nearby_balls(
                     kdtree,
                     ball1_frame1.position,
-                    EpisodeConfig.COLLISION_SEARCH_RADIUS,
+                    self.config.COLLISION_SEARCH_RADIUS,
                     index_to_ball_id,
                 )
 
@@ -466,7 +467,7 @@ class EpisodeManager:
                         dt,
                     )
 
-                    if min_dist < EpisodeConfig.BALL_COLLISION_DISTANCE:
+                    if min_dist < self.config.BALL_COLLISION_DISTANCE:
                         vel1_after = ball1_frame2.velocity
                         vel2_after = ball2_frame2.velocity
 
@@ -478,9 +479,9 @@ class EpisodeManager:
                         )
 
                         if (
-                            vel_change1_mag > EpisodeConfig.VELOCITY_CHANGE_THRESHOLD
+                            vel_change1_mag > self.config.VELOCITY_CHANGE_THRESHOLD
                             and vel_change2_mag
-                            > EpisodeConfig.VELOCITY_CHANGE_THRESHOLD
+                            > self.config.VELOCITY_CHANGE_THRESHOLD
                             and (vel_change1_angle > 0.2 or vel_change2_angle > 0.2)
                         ):
                             dist_at_frame2 = np.linalg.norm(
@@ -558,7 +559,7 @@ class EpisodeManager:
                     nearby_balls = self._find_nearby_balls(
                         kdtree,
                         hit_position,
-                        EpisodeConfig.BALL_COLLISION_DISTANCE,
+                        self.config.BALL_COLLISION_DISTANCE,
                         index_to_ball_id,
                     )
 
@@ -569,7 +570,7 @@ class EpisodeManager:
                             self._velocity_change_magnitude(vel_before, vel_after)
                         )
 
-                        if vel_change_mag > EpisodeConfig.VELOCITY_CHANGE_THRESHOLD:
+                        if vel_change_mag > self.config.VELOCITY_CHANGE_THRESHOLD:
                             is_reversal = self._check_velocity_reversal(
                                 vel_before, vel_after
                             )
@@ -625,11 +626,11 @@ class EpisodeManager:
 
             was_near_edge = any(
                 self.table.distance_to_edge(data.position)
-                < EpisodeConfig.POCKET_DISTANCE
+                < self.config.POCKET_DISTANCE
                 for data in frames_before_disappearance
             )
 
-            if was_near_edge and distance_to_edge < EpisodeConfig.POCKET_DISTANCE:
+            if was_near_edge and distance_to_edge < self.config.POCKET_DISTANCE:
                 last_vel_norm = np.linalg.norm(last_data.velocity)
                 if last_vel_norm > 20.0:
                     hits.append(

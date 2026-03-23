@@ -35,12 +35,33 @@ class MotionStateConfig:
 
 
 class EpisodeConfig:
+    # Fallback absolute values (used when no observed ball radius is available)
     BALL_COLLISION_DISTANCE = 60.0
     CUSHION_DISTANCE = 30.0
     POCKET_DISTANCE = 30.0
-    MIN_STATIONARY_FRAMES = 5
-    EPISODE_OUTPUT_DIR = "episodes"
     BALL_RADIUS = 45.0
     VELOCITY_CHANGE_THRESHOLD = 40.0
-    TRAJECTORY_INTERPOLATION_STEPS = 10
     COLLISION_SEARCH_RADIUS = 100.0
+
+    # Scale factors relative to observed ball radius
+    BALL_COLLISION_DISTANCE_FACTOR = 1.33  # ~2 ball radii center-to-center
+    CUSHION_DISTANCE_FACTOR = 0.67  # ball center to cushion when touching
+    POCKET_DISTANCE_FACTOR = 0.67  # ball center near pocket opening
+    VELOCITY_CHANGE_THRESHOLD_FACTOR = 0.89  # velocity change relative to ball size
+    COLLISION_SEARCH_RADIUS_FACTOR = 2.22  # search area around a ball
+
+    MIN_STATIONARY_FRAMES = 5
+    EPISODE_OUTPUT_DIR = "episodes"
+    TRAJECTORY_INTERPOLATION_STEPS = 10
+
+    @classmethod
+    def scaled(cls, observed_radius: float) -> "EpisodeConfig":
+        """Create a config instance with thresholds scaled to observed ball radius."""
+        instance = cls()
+        instance.BALL_COLLISION_DISTANCE = observed_radius * cls.BALL_COLLISION_DISTANCE_FACTOR
+        instance.CUSHION_DISTANCE = observed_radius * cls.CUSHION_DISTANCE_FACTOR
+        instance.POCKET_DISTANCE = observed_radius * cls.POCKET_DISTANCE_FACTOR
+        instance.VELOCITY_CHANGE_THRESHOLD = observed_radius * cls.VELOCITY_CHANGE_THRESHOLD_FACTOR
+        instance.COLLISION_SEARCH_RADIUS = observed_radius * cls.COLLISION_SEARCH_RADIUS_FACTOR
+        instance.BALL_RADIUS = observed_radius
+        return instance

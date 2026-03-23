@@ -27,6 +27,7 @@ class GlobalContext:
     motion_manager: MotionManager
     episode_manager: EpisodeManager
     exercise_validator: Optional[Any] = None
+    observed_ball_radius: Optional[float] = None
 
 
 class BilliardSystem:
