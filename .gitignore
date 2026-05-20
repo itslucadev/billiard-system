@@ -10,6 +10,7 @@ animations/media/
 *.pt
 
 video_results/
+benchmark_results/
 assets
 hit_detections
 episodes/

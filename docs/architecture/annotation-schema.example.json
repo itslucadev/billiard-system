@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "video": {
+    "video_id": "example-session-001-clip-001",
+    "source_path": "assets/!exercises/0002/success_2.mp4",
+    "fps_nominal": 60.0,
+    "frame_timestamps_ns": [
+      0,
+      16666666,
+      33333333
+    ],
+    "camera": {
+      "intrinsics": {},
+      "extrinsics": {},
+      "table_homography": []
+    }
+  },
+  "frames": [
+    {
+      "frame_id": 0,
+      "timestamp_ns": 0,
+      "objects": [
+        {
+          "track_id": "cue_ball",
+          "class": "ball",
+          "subclass": "cue",
+          "bbox_xywh": [
+            421.2,
+            188.4,
+            22.1,
+            22.0
+          ],
+          "center_px": [
+            432.3,
+            199.4
+          ],
+          "radius_px": 11.0,
+          "table_xy": [
+            933.1,
+            421.7
+          ],
+          "visibility": 1.0,
+          "occlusion_state": "visible",
+          "occluder_ids": [],
+          "motion_state": "stationary"
+        },
+        {
+          "track_id": "ball_08",
+          "class": "ball",
+          "subclass": "8",
+          "bbox_xywh": [
+            520.2,
+            210.5,
+            21.8,
+            22.2
+          ],
+          "center_px": [
+            531.1,
+            221.6
+          ],
+          "radius_px": 11.0,
+          "table_xy": [
+            1040.4,
+            455.8
+          ],
+          "visibility": 0.65,
+          "occlusion_state": "partial",
+          "occluder_ids": [
+            "cue_01"
+          ],
+          "motion_state": "moving"
+        }
+      ],
+      "events": [
+        {
+          "event_id": "evt_001",
+          "type": "ball_ball_contact",
+          "timestamp_ns": 33333333,
+          "time_uncertainty_ns": 16666666,
+          "participants": [
+            "cue_ball",
+            "ball_08"
+          ],
+          "evidence_frame_ids": [
+            0,
+            1,
+            2
+          ],
+          "visibility": "observed"
+        }
+      ],
+      "ignore_regions": []
+    }
+  ]
+}

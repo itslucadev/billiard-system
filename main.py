@@ -30,9 +30,12 @@ from strategies.annotation import (
     MotionAnnotatorStrategy,
 )
 from strategies.ball_detection import (
+    DownsamplingStrategy,
+    OpenCVBallDetectionStrategy,
     YOLOBallDetectionStrategy,
 )
 from strategies.processing import (
+    BenchmarkVideoStrategy,
     DisplayStrategy,
     SaveVideoStrategy,
     VideoProcessingRunner,
@@ -42,13 +45,60 @@ from strategies.tracking import SortTrackingStrategy
 logger = logging.getLogger("billiard-system")
 coloredlogs.DEFAULT_DATE_FORMAT = "%H:%M:%S"
 
-VIDEO_PATH = Path("assets/!exercises/0002/success_2.mp4")
-EMPTY_FRAME = cv.imread("assets/table_gray.png")
+DEFAULT_VIDEO_PATH = Path("assets/!exercises/0002/success_2.mp4")
+DEFAULT_EMPTY_FRAME_PATH = Path("assets/table_gray.png")
+DEFAULT_YOLO_MODEL_PATH = Path("strategies/ball_detection/yolo11-billiard-balls.pt")
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Billiard System Video Processing")
     parser.add_argument(
         "--save", action="store_true", help="Save processed video to output directory"
+    )
+    parser.add_argument(
+        "--video-path",
+        type=Path,
+        default=DEFAULT_VIDEO_PATH,
+        help="Input video path",
+    )
+    parser.add_argument(
+        "--empty-frame-path",
+        type=Path,
+        default=DEFAULT_EMPTY_FRAME_PATH,
+        help="Reference empty-table image path",
+    )
+    parser.add_argument(
+        "--detector",
+        choices=["yolo", "opencv"],
+        default="yolo",
+        help="Ball detection strategy to use",
+    )
+    parser.add_argument(
+        "--yolo-model-path",
+        type=Path,
+        default=DEFAULT_YOLO_MODEL_PATH,
+        help="YOLO ball detection model path",
+    )
+    parser.add_argument(
+        "--min-confidence",
+        type=float,
+        default=0.5,
+        help="Minimum ball detector confidence",
+    )
+    parser.add_argument(
+        "--benchmark",
+        action="store_true",
+        help="Run video without display/save and export benchmark telemetry JSON",
+    )
+    parser.add_argument(
+        "--benchmark-output",
+        type=Path,
+        default=Path("benchmark_results/current-baseline.json"),
+        help="Output path for benchmark telemetry JSON",
+    )
+    parser.add_argument(
+        "--benchmark-max-frames",
+        type=int,
+        help="Maximum number of frames to process in benchmark mode",
     )
     parser.add_argument(
         "--start-frame",
@@ -76,6 +126,18 @@ def parse_args():
 
     if args.output_name and not args.save:
         parser.error("--output-name can only be used when --save is specified")
+    if args.save and args.benchmark:
+        parser.error("--save and --benchmark cannot be used together")
+    if args.benchmark_max_frames is not None and args.benchmark_max_frames <= 0:
+        parser.error("--benchmark-max-frames must be greater than 0")
+    if not 0.0 <= args.min_confidence <= 1.0:
+        parser.error("--min-confidence must be between 0.0 and 1.0")
+    if not args.video_path.exists():
+        parser.error(f"--video-path does not exist: {args.video_path}")
+    if not args.empty_frame_path.exists():
+        parser.error(f"--empty-frame-path does not exist: {args.empty_frame_path}")
+    if args.detector == "yolo" and not args.yolo_model_path.exists():
+        parser.error(f"--yolo-model-path does not exist: {args.yolo_model_path}")
 
     return args
 
@@ -97,11 +159,21 @@ def main():
         )
     
 
-    # downsampling = DownsamplingStrategy(enabled=True)
-    # ball_detector = OpenCVBallDetectionStrategy(downsampling=downsampling)
-    ball_detector = YOLOBallDetectionStrategy(min_confidence=0.5)
+    if args.detector == "opencv":
+        downsampling = DownsamplingStrategy(enabled=True)
+        ball_detector = OpenCVBallDetectionStrategy(downsampling=downsampling)
+    else:
+        ball_detector = YOLOBallDetectionStrategy(
+            model_path=str(args.yolo_model_path),
+            min_confidence=args.min_confidence,
+        )
 
-    table = Table(EMPTY_FRAME)
+    empty_frame = cv.imread(str(args.empty_frame_path))
+    if empty_frame is None:
+        logger.error(f"Failed to load empty frame: {args.empty_frame_path}")
+        return
+
+    table = Table(empty_frame)
     tracker_state = TrackerState()
     motion_manager = MotionManager()
 
@@ -157,14 +229,22 @@ def main():
 
     system = BilliardSystem(context, stages)
 
-    video_info = sv.VideoInfo.from_video_path(video_path=VIDEO_PATH)
+    video_info = sv.VideoInfo.from_video_path(video_path=args.video_path)
     frame_generator = sv.get_video_frames_generator(
-        source_path=VIDEO_PATH, start=args.start_frame
+        source_path=args.video_path, start=args.start_frame
     )
 
-    if args.save:
+    if args.benchmark:
+        strategy = BenchmarkVideoStrategy(
+            video_path=args.video_path,
+            video_info=video_info,
+            start_frame=args.start_frame,
+            output_path=args.benchmark_output,
+            max_frames=args.benchmark_max_frames,
+        )
+    elif args.save:
         strategy = SaveVideoStrategy(
-            video_path=VIDEO_PATH,
+            video_path=args.video_path,
             video_info=video_info,
             start_frame=args.start_frame,
             output_name=args.output_name,
