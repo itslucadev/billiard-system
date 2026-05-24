@@ -48,6 +48,34 @@ Run the same clip under controlled changes:
 
 Splits should be by session/table/camera/lighting, not random frames, to avoid training and evaluating on nearly identical frames.
 
+## First Benchmark Case
+
+The first manually verified benchmark case is:
+
+- Source: `assets/!exercises/0002/success_2.mp4`
+- Window: frames `640-879`
+- Verification note: `docs/architecture/manual-verification-2026-05-22.md`
+
+This case covers:
+
+- cue-ball tracker ID switch
+- duplicate or false detection at the beginning of the window
+- moving-ball detection delay
+- ball-ball contact
+- rail interaction
+- tracker loss and late recovery
+- wrong-location tracker recovery
+
+It should be used as the first regression clip for tracking changes. A future tracker improvement should not be considered better unless it improves this clip without regressing timing or detection stability.
+
+The benchmark JSON for new runs should keep detector and tracker evidence separate:
+
+- `raw_balls`: detector output before filtering
+- `filtered_balls`: detector output after conservative duplicate removal
+- `balls`: tracked output after association and motion processing
+
+The verification video overlays the same distinction so manual review can tell whether a failure starts in detection or in tracker association.
+
 ## Annotation Schema
 
 Use one internal schema and export to standard formats when useful.

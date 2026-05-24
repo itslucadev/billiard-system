@@ -101,6 +101,11 @@ def parse_args():
         help="Maximum number of frames to process in benchmark mode",
     )
     parser.add_argument(
+        "--benchmark-video-output",
+        type=Path,
+        help="Optional annotated video output for manual benchmark verification",
+    )
+    parser.add_argument(
         "--start-frame",
         type=int,
         default=0,
@@ -214,6 +219,8 @@ def main():
                 use_distance_matching=True,
                 distance_weight=0.5,
                 max_match_distance=250,
+                prediction_max_age=8,
+                prediction_min_hits=3,
             )
         ),
         MovementStage(),
@@ -241,6 +248,7 @@ def main():
             start_frame=args.start_frame,
             output_path=args.benchmark_output,
             max_frames=args.benchmark_max_frames,
+            video_output_path=args.benchmark_video_output,
         )
     elif args.save:
         strategy = SaveVideoStrategy(

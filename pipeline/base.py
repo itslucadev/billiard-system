@@ -18,6 +18,8 @@ class Ctx:
     capture_timestamp_ns: Optional[int] = None
     presentation_timestamp_ns: Optional[int] = None
     warped_frame: Optional[np.ndarray] = None
+    raw_balls: List[Ball] = field(default_factory=list)
+    filtered_balls: List[Ball] = field(default_factory=list)
     balls: List[Ball] = field(default_factory=list)
     hits: List[HitEvent] = field(default_factory=list)
     annotated: Optional[np.ndarray] = None

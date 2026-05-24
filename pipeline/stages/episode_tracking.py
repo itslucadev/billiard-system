@@ -12,6 +12,12 @@ class EpisodeTrackingStage(Stage):
         if not ctx.balls:
             return ctx
 
-        g.episode_manager.update(ctx.index, ctx.balls)
+        detected_balls = [
+            ball for ball in ctx.balls if ball.extra.get("evidence") != "prediction"
+        ]
+        if not detected_balls:
+            return ctx
+
+        g.episode_manager.update(ctx.index, detected_balls)
 
         return ctx

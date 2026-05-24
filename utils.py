@@ -25,19 +25,28 @@ def _load_calibration_data() -> Tuple[np.ndarray, np.ndarray]:
         raise FileNotFoundError(f"Camera calibration files not found: {e}")
 
 
-def get_undistorted_remapped_frame(frame: np.ndarray) -> np.ndarray:
+@functools.cache
+def _undistort_remap_for_shape(
+    width: int,
+    height: int,
+) -> Tuple[np.ndarray, np.ndarray, Tuple[int, int, int, int]]:
     camera_matrix, dist_coeffs = _load_calibration_data()
 
-    h, w = frame.shape[:2]
-
     new_camera_matrix, roi = cv.getOptimalNewCameraMatrix(
-        camera_matrix, dist_coeffs, (w, h), 1, (w, h)
+        camera_matrix, dist_coeffs, (width, height), 1, (width, height)
     )
 
     mapx, mapy = cv.initUndistortRectifyMap(
-        camera_matrix, dist_coeffs, None, new_camera_matrix, (w, h), 5
+        camera_matrix, dist_coeffs, None, new_camera_matrix, (width, height), 5
     )
 
+    return mapx, mapy, tuple(int(value) for value in roi)
+
+
+def get_undistorted_remapped_frame(frame: np.ndarray) -> np.ndarray:
+    h, w = frame.shape[:2]
+
+    mapx, mapy, roi = _undistort_remap_for_shape(w, h)
     dst = cv.remap(frame, mapx, mapy, cv.INTER_LINEAR)
 
     x, y, crop_w, crop_h = roi
@@ -49,9 +58,20 @@ def get_undistorted_remapped_frame(frame: np.ndarray) -> np.ndarray:
 def generate_labels(detections: sv.Detections) -> List[str]:
     labels = []
     for i in range(len(detections)):
-        labels.append(
-            f"#{detections.tracker_id[i] if detections.tracker_id is not None else 'NO ID'}"
+        tracker_id = (
+            detections.tracker_id[i]
+            if detections.tracker_id is not None
+            else "NO ID"
         )
+        label = f"#{tracker_id}"
+
+        evidence = detections.data.get("evidence")
+        if evidence is not None and str(evidence[i]) == "prediction":
+            missed_frames = detections.data.get("missed_frames")
+            missed_count = int(missed_frames[i]) if missed_frames is not None else 0
+            label = f"{label} P{missed_count}"
+
+        labels.append(label)
     return labels
 
 

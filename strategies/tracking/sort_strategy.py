@@ -217,6 +217,8 @@ class SortTrackingStrategy(TrackingStrategy):
         use_distance_matching=True,
         distance_weight=0.6,
         max_match_distance=50,
+        prediction_max_age=0,
+        prediction_min_hits=3,
     ):
         self.max_age = max_age
         self.min_hits = min_hits
@@ -224,6 +226,8 @@ class SortTrackingStrategy(TrackingStrategy):
         self.use_distance_matching = use_distance_matching
         self.distance_weight = distance_weight
         self.max_match_distance = max_match_distance
+        self.prediction_max_age = prediction_max_age
+        self.prediction_min_hits = prediction_min_hits
         self.trackers = []
         self.detections_history: List[Optional[Detections]] = []
         self.frame_count = 0
@@ -297,12 +301,44 @@ class SortTrackingStrategy(TrackingStrategy):
             d = trk.get_state()[0]
             if not trk.confirmed and trk.hit_streak >= self.min_hits:
                 trk.confirmed = True
-            if (trk.time_since_update < 1) and (
+
+            is_detected = trk.time_since_update < 1
+            is_warm_enough = trk.hits >= self.prediction_min_hits
+            is_confirmed_enough = (
                 trk.confirmed
                 or trk.hit_streak >= self.min_hits
+                or is_warm_enough
                 or self.frame_count <= self.min_hits
-            ):
-                ret.append(np.concatenate((d, [trk.id + 1])).reshape(1, -1))
+            )
+            can_predict = trk.confirmed or is_warm_enough
+            is_short_prediction = (
+                can_predict
+                and not is_detected
+                and trk.time_since_update <= self.prediction_max_age
+            )
+
+            if is_detected and is_confirmed_enough:
+                ret.append(
+                    np.concatenate((d, [trk.id + 1, 1, 0, 1.0])).reshape(1, -1)
+                )
+            elif is_short_prediction:
+                position_confidence = max(
+                    0.1,
+                    1.0 - (trk.time_since_update / (self.prediction_max_age + 1)),
+                )
+                ret.append(
+                    np.concatenate(
+                        (
+                            d,
+                            [
+                                trk.id + 1,
+                                0,
+                                trk.time_since_update,
+                                position_confidence,
+                            ],
+                        )
+                    ).reshape(1, -1)
+                )
 
             i -= 1
 
@@ -334,7 +370,9 @@ class SortTrackingStrategy(TrackingStrategy):
         against the current detected balls to transfer metadata.
 
         Args:
-            tracks: np.ndarray of shape (N, 5) with [x1, y1, x2, y2, tracker_id]
+            tracks: np.ndarray of shape (N, 8) with
+                [x1, y1, x2, y2, tracker_id, evidence_code, missed_frames,
+                position_confidence]
             current_balls: list of Ball objects from the current detection stage
             iou_threshold: IoU threshold for metadata association
 
@@ -348,6 +386,21 @@ class SortTrackingStrategy(TrackingStrategy):
         tracks = np.asarray(tracks, dtype=float)
         tr_xyxy = tracks[:, :4]
         tr_ids = tracks[:, 4].astype(int)
+        evidence_codes = (
+            tracks[:, 5].astype(int)
+            if tracks.shape[1] > 5
+            else np.ones((len(tracks),), dtype=int)
+        )
+        missed_frames = (
+            tracks[:, 6].astype(int)
+            if tracks.shape[1] > 6
+            else np.zeros((len(tracks),), dtype=int)
+        )
+        position_confidences = (
+            tracks[:, 7].astype(float)
+            if tracks.shape[1] > 7
+            else np.ones((len(tracks),), dtype=float)
+        )
 
         if not current_balls:
             det_xyxy = np.empty((0, 4), dtype=float)
@@ -369,14 +422,20 @@ class SortTrackingStrategy(TrackingStrategy):
             cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
             radius = max((x2 - x1), (y2 - y1)) / 2.0
             tracker_id = int(tr_ids[idx])
+            evidence = "detection" if evidence_codes[idx] == 1 else "prediction"
 
             class_id = None
-            confidence = 1.0
-            extra = {}
+            confidence = float(position_confidences[idx])
+            extra = {
+                "evidence": evidence,
+                "missed_frames": int(missed_frames[idx]),
+                "position_confidence": float(position_confidences[idx]),
+            }
 
             det_idx = matches[idx]
             if (
-                det_idx >= 0
+                evidence == "detection"
+                and det_idx >= 0
                 and matched_iou[idx] >= iou_threshold
                 and det_idx < len(current_balls)
             ):
@@ -384,7 +443,10 @@ class SortTrackingStrategy(TrackingStrategy):
 
                 class_id = matched_ball.class_id
                 confidence = matched_ball.confidence or confidence
-                extra = matched_ball.extra.copy()
+                extra.update(matched_ball.extra.copy())
+                extra["evidence"] = "detection"
+                extra["missed_frames"] = 0
+                extra["position_confidence"] = 1.0
 
             ball = Ball(
                 x=float(cx),

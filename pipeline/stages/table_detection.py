@@ -9,7 +9,8 @@ class TableDetectionStage(Stage):
             raise ValueError("Table is not ready")
 
         ctx.warped_frame = g.table.warp_perspective(ctx.original_frame)
-        g.table.empty_warped_frame = g.table.warp_perspective(g.table.empty_frame)
+        if g.table.empty_warped_frame is None:
+            g.table.empty_warped_frame = g.table.warp_perspective(g.table.empty_frame)
 
         # cv.imwrite("warped_frame.png", ctx.warped_frame)
 

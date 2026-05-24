@@ -77,6 +77,21 @@ class Ball:
             data={
                 "radius": np.array([ball.radius for ball in balls], dtype=float),
                 "state": np.array([ball.motion.state for ball in balls], dtype=str),
+                "evidence": np.array(
+                    [ball.extra.get("evidence", "detection") for ball in balls],
+                    dtype=str,
+                ),
+                "missed_frames": np.array(
+                    [ball.extra.get("missed_frames", 0) for ball in balls],
+                    dtype=int,
+                ),
+                "position_confidence": np.array(
+                    [
+                        ball.extra.get("position_confidence", 1.0)
+                        for ball in balls
+                    ],
+                    dtype=float,
+                ),
                 "direction": np.array(
                     [ball.motion.direction for ball in balls], dtype=float
                 ),

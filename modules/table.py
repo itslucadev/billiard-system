@@ -24,6 +24,8 @@ class Table:
         self._initialize_from_frame()
         self._calculate_table_points()
         self._calculate_warp_matrix()
+        if self.is_ready():
+            self.empty_warped_frame = self.warp_perspective(self.empty_frame)
 
     def _initialize_from_frame(self):
         hsv = cv.cvtColor(self.empty_frame, cv.COLOR_BGR2HSV)

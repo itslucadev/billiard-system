@@ -11,6 +11,8 @@ animations/media/
 
 video_results/
 benchmark_results/
+datasets/
+runs/
 assets
 hit_detections
 episodes/
