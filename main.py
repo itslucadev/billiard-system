@@ -22,7 +22,6 @@ from pipeline.stages import (
     MovementStage,
     TableDetectionStage,
     TrackingStage,
-    UndistortStage,
 )
 from strategies.annotation import (
     CircleAnnotatorStrategy,
@@ -131,7 +130,6 @@ def main():
     episode_manager.start()
 
     stages = [
-        UndistortStage(),
         TableDetectionStage(),
         BallDetectionStage(strategy=ball_detector),
         TrackingStage(

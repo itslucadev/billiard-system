@@ -4,7 +4,7 @@ from typing import List, Optional, Tuple
 import cv2 as cv
 import numpy as np
 
-from utils import find_dominant_hsv, get_undistorted_remapped_frame
+from utils import find_dominant_hsv
 
 logger = logging.getLogger("TABLE")
 
@@ -17,7 +17,7 @@ class Table:
         self.table_points: Optional[np.ndarray] = None
         self.warp_matrix: Optional[np.ndarray] = None
 
-        self.empty_frame = get_undistorted_remapped_frame(empty_frame)
+        self.empty_frame = empty_frame
         self.empty_warped_frame: Optional[np.ndarray] = None
         self.last_warped_frame: Optional[np.ndarray] = None
 

@@ -4,7 +4,6 @@ from .episode_tracking import EpisodeTrackingStage
 from .movement import MovementStage
 from .table_detection import TableDetectionStage
 from .tracking import TrackingStage
-from .undistort import UndistortStage
 
 __all__ = [
     "AnnotationStage",
@@ -13,5 +12,4 @@ __all__ = [
     "MovementStage",
     "TableDetectionStage",
     "TrackingStage",
-    "UndistortStage",
 ]
