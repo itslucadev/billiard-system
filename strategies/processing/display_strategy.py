@@ -4,6 +4,7 @@ import time
 import cv2 as cv
 
 from .base import FrameProcessingStrategy
+from .threaded_io import PrefetchingReader
 
 logger = logging.getLogger("video-display")
 
@@ -14,7 +15,8 @@ class DisplayStrategy(FrameProcessingStrategy):
         paused = False
         prev_time = time.time()
 
-        for frame in frame_generator:
+        # imshow must stay on the main thread (macOS), so only reading runs ahead.
+        for frame in PrefetchingReader(frame_generator):
             processed = system.process_frame(frame, frame_count)
             frame_count += 1
 

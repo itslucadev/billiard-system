@@ -7,6 +7,7 @@ import supervision as sv
 from tqdm import tqdm
 
 from .base import FrameProcessingStrategy
+from .threaded_io import BackgroundWriter, PrefetchingReader
 
 logger = logging.getLogger("video-save")
 
@@ -41,22 +42,21 @@ class SaveVideoStrategy(FrameProcessingStrategy):
     def run(self, system, frame_generator):
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
+        size = (self.video_info.width, self.video_info.height)
+
         with sv.VideoSink(
             target_path=str(self.output_path), video_info=self.video_info, codec="avc1"
         ) as sink:
-            with tqdm(total=self.video_info.total_frames - self.start_frame) as pbar:
-                for index, frame in enumerate(frame_generator):
-                    processed = system.process_frame(frame, index)
 
-                    if processed.shape[:2] != (
-                        self.video_info.height,
-                        self.video_info.width,
-                    ):
-                        processed = cv.resize(
-                            processed, (self.video_info.width, self.video_info.height)
-                        )
+            def write(frame):
+                if frame.shape[1::-1] != size:
+                    frame = cv.resize(frame, size)
+                sink.write_frame(frame)
 
-                    sink.write_frame(processed)
-                    pbar.update(1)
+            with BackgroundWriter(write) as writer:
+                with tqdm(total=self.video_info.total_frames - self.start_frame) as pbar:
+                    for index, frame in enumerate(PrefetchingReader(frame_generator)):
+                        writer.put(system.process_frame(frame, index))
+                        pbar.update(1)
 
         logger.info(f"✅ Video saved successfully: {self.output_path}")
