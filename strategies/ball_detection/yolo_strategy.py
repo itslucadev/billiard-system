@@ -15,11 +15,16 @@ logger = logging.getLogger("BALL_DETECTION")
 class YOLOBallDetectionStrategy(BallDetectionStrategy):
     def __init__(
         self,
-        model_path: str = "strategies/ball_detection/yolo11-billiard-balls.pt",
+        model_path: str = "strategies/ball_detection/poolvision-yolo26n-detect.pt",
         min_confidence: float = 0.5,
+        imgsz: int = 960,
     ):
+        """imgsz is the long side the warped frame is resized to before inference.
+        It sets the ball size the network sees (~88 px ball * imgsz / 3486 px frame)
+        and was chosen by measuring detection errors on real video per size."""
         self.model_path = model_path
         self.min_confidence = min_confidence
+        self.imgsz = imgsz
         self.model = None
         self.device = self._get_device()
         self._load_model()
@@ -50,7 +55,9 @@ class YOLOBallDetectionStrategy(BallDetectionStrategy):
             return []
 
         try:
-            results = self.model(current_frame, device=self.device, verbose=False)
+            results = self.model(
+                current_frame, imgsz=self.imgsz, device=self.device, verbose=False
+            )
 
             balls: List[Ball] = []
 

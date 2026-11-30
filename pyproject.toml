@@ -16,5 +16,5 @@ dependencies = [
     "supervision>=0.26.0",
     "torch==2.8.0",
     "tqdm>=4.66.0",
-    "ultralytics>=8.3.168",
+    "ultralytics>=8.4.175",
 ]
