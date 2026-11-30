@@ -41,6 +41,11 @@ from strategies.tracking import SortTrackingStrategy
 logger = logging.getLogger("billiard-system")
 coloredlogs.DEFAULT_DATE_FORMAT = "%H:%M:%S"
 
+# Importing ultralytics calls cv2.setNumThreads(0) (meant for training data
+# loaders), which makes every OpenCV call single-threaded: the 4K table warp
+# goes from ~3 ms to ~18 ms per frame. Restore OpenCV's default thread pool.
+cv.setNumThreads(-1)
+
 VIDEO_PATH = Path("assets/!exercises/0002/success_2.mp4")
 EMPTY_FRAME = cv.imread("assets/table_gray.png")
 
