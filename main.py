@@ -35,6 +35,7 @@ from strategies.processing import (
     DisplayStrategy,
     SaveVideoStrategy,
     VideoProcessingRunner,
+    read_frames,
 )
 from strategies.tracking import SortTrackingStrategy
 
@@ -161,9 +162,7 @@ def main():
     system = BilliardSystem(context, stages)
 
     video_info = sv.VideoInfo.from_video_path(video_path=VIDEO_PATH)
-    frame_generator = sv.get_video_frames_generator(
-        source_path=VIDEO_PATH, start=args.start_frame
-    )
+    frame_generator = read_frames(VIDEO_PATH, start=args.start_frame)
 
     if args.save:
         strategy = SaveVideoStrategy(
