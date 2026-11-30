@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = "==3.11.9"
 dependencies = [
     "coloredlogs>=15.0.1",
+    "coremltools>=9.0",
     "filterpy>=1.4.5",
     "lap>=0.5.12",
     "numpy>=2.3",

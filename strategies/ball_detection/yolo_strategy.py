@@ -15,13 +15,29 @@ logger = logging.getLogger("BALL_DETECTION")
 class YOLOBallDetectionStrategy(BallDetectionStrategy):
     def __init__(
         self,
-        model_path: str = "strategies/ball_detection/poolvision-yolo26n-detect.pt",
+        model_path: str = "strategies/ball_detection/poolvision-yolo26n-detect.mlpackage",
         min_confidence: float = 0.5,
         imgsz: int = 960,
     ):
-        """imgsz is the long side the warped frame is resized to before inference.
+        r"""imgsz is the long side the warped frame is resized to before inference.
         It sets the ball size the network sees (~88 px ball * imgsz / 3486 px frame)
-        and was chosen by measuring detection errors on real video per size."""
+        and was chosen by measuring detection errors on real video per size.
+
+        The default is a CoreML export (Apple Neural Engine/GPU, ~2x faster than
+        PyTorch on MPS). A .pt path runs through PyTorch instead. coremltools 9
+        cannot convert with numpy >= 2.4, so export once in a separate env, from
+        strategies/ball_detection/:
+
+            uv run --isolated --no-project --python 3.11 \
+              --with ultralytics==8.4.223 --with coremltools==9.0 \
+              --with "numpy<2.3" --with torch==2.8.0 python -I -c \
+              "from ultralytics import YOLO; YOLO('poolvision-yolo26n-detect.pt')\
+              .export(format='coreml', imgsz=[512, 960], half=True)"
+
+        Do not pass nms=False: it switches YOLO26 to its NMS-free head, which
+        duplicates and drops balls here. The export input size is fixed, so
+        imgsz must stay 960 for it.
+        """
         self.model_path = model_path
         self.min_confidence = min_confidence
         self.imgsz = imgsz
@@ -30,6 +46,8 @@ class YOLOBallDetectionStrategy(BallDetectionStrategy):
         self._load_model()
 
     def _get_device(self) -> str:
+        if self.model_path.endswith(".mlpackage"):
+            return "cpu"  # CoreML picks Neural Engine/GPU itself
         if torch.backends.mps.is_available():
             return "mps"
         elif torch.cuda.is_available():
@@ -39,7 +57,7 @@ class YOLOBallDetectionStrategy(BallDetectionStrategy):
 
     def _load_model(self):
         try:
-            self.model = YOLO(self.model_path)
+            self.model = YOLO(self.model_path, task="detect")
             logger.info(f"YOLO model loaded on device: {self.device}")
         except Exception as e:
             logger.error(f"Failed to load YOLO model: {e}")

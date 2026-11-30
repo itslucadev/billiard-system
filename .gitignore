@@ -16,3 +16,6 @@ episodes/
 *.log
 
 .DS_Store
+
+# Exported models (CoreML etc.)
+*.mlpackage
