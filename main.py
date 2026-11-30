@@ -140,12 +140,17 @@ def main():
         BallDetectionStage(strategy=ball_detector),
         TrackingStage(
             strategy=SortTrackingStrategy(
-                max_age=6000,
+                # ~0.5 s at 59 fps: long enough for the 12-frame detection
+                # gaps seen on real footage, short enough to forget a ball
+                # that has left the table.
+                max_age=30,
                 min_hits=10,
                 iou_threshold=0.05,
                 use_distance_matching=True,
                 distance_weight=0.5,
-                max_match_distance=250,
+                # ~3.4 ball radii: a ball can move ~90 px between frames,
+                # anything further is a different ball.
+                max_match_distance=150,
             )
         ),
         MovementStage(),

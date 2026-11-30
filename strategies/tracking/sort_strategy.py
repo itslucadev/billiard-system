@@ -20,7 +20,7 @@ from __future__ import print_function
 
 import logging
 from pprint import pformat
-from typing import List, Optional
+from typing import List
 
 import numpy as np
 from filterpy.kalman import KalmanFilter
@@ -84,6 +84,7 @@ class KalmanBoxTracker(object):
         self.hit_streak = 0
         self.age = 0
         self.confirmed = False
+        self.reported = False
 
     def update(self, bbox):
         self.time_since_update = 0
@@ -155,6 +156,10 @@ def associate_detections_to_trackers_distance_aware(
         for t, trk in enumerate(trk_boxes):
             distance_matrix[d, t] = center_distance(det, trk)
 
+    # The gate must see the real distance. Clipping first would make the check
+    # below impossible to fail: every detection, however far away, would pass.
+    match_distance = distance_matrix.copy()
+
     # Clip distances to prevent extreme values from dominating
     distance_matrix = np.clip(distance_matrix, 0, max_match_distance)
     norm_distance_matrix = distance_matrix / max_match_distance
@@ -164,6 +169,12 @@ def associate_detections_to_trackers_distance_aware(
         cost_matrix = distance_weight * norm_distance_matrix + (1 - distance_weight) * (
             1 - iou_matrix
         )
+        # Pairs outside the gate must lose against every pair inside it.
+        # Otherwise the assignment can spend a tracker on a far-away false
+        # detection and leave the real ball without a match. Valid costs are
+        # in [0, 1], so a penalty of 10 dominates; it stays small enough for
+        # lap's integer solver (1e9 overflowed and produced wrong matches).
+        cost_matrix[match_distance > max_match_distance] += 10.0
     else:
         cost_matrix = 1 - iou_matrix
 
@@ -186,7 +197,7 @@ def associate_detections_to_trackers_distance_aware(
     for m in matched_indices:
         d, t = m
 
-        if (use_distance_matching and distance_matrix[d, t] > max_match_distance) or (
+        if (use_distance_matching and match_distance[d, t] > max_match_distance) or (
             not use_distance_matching and iou_matrix[d, t] < iou_threshold
         ):
             unmatched_detections.append(d)
@@ -209,6 +220,18 @@ def associate_detections_to_trackers_distance_aware(
 
 
 class SortTrackingStrategy(TrackingStrategy):
+    """SORT with a centre-distance cost instead of IoU-only matching.
+
+    Every unmatched detection starts a track. A track is reported once it has
+    min_hits total hits (consecutive hits are not required: a ball in a tight
+    rack is occluded every few frames). Tracks seen during the first min_hits
+    frames are reported from the start, and once a track has been reported it
+    stays reported on every frame it is detected, so an ID never disappears
+    and comes back. A track that misses more than max_age frames is deleted;
+    a ball that appears later gets a new ID rather than reviving the track of
+    a ball that has left the table.
+    """
+
     def __init__(
         self,
         max_age=1,
@@ -225,24 +248,11 @@ class SortTrackingStrategy(TrackingStrategy):
         self.distance_weight = distance_weight
         self.max_match_distance = max_match_distance
         self.trackers = []
-        self.detections_history: List[Optional[Detections]] = []
         self.frame_count = 0
-        self.is_initialized = False
-        self.max_allowed_trackers = None
-        self.available_ids = set(range(16))
-        self.blacklisted_ids = set()
 
     def update(
         self, balls: List[Ball], frame: np.ndarray, tracker: TrackerState
     ) -> Detections:
-        if not self.is_initialized:
-            if len(balls) == 0:
-                raise ValueError("First frame must contain at least one ball detection")
-            self.max_allowed_trackers = len(balls)
-            logger.info(
-                f"Tracker initialized with max {self.max_allowed_trackers} balls"
-            )
-
         input = self._to_sort_input(balls)
 
         self.frame_count += 1
@@ -275,42 +285,37 @@ class SortTrackingStrategy(TrackingStrategy):
         for m in matched:
             self.trackers[m[1]].update(input[m[0], :])
 
-        if not self.is_initialized:
-            for i in unmatched_dets:
-                if len(self.available_ids) == 0:
-                    raise RuntimeError("No available tracker IDs remaining")
-
-                trk = KalmanBoxTracker(input[i, :])
-                assigned_id = self.available_ids.pop()
-                trk.id = assigned_id
-                self.trackers.append(trk)
-                logger.info(f"Created tracker with ID {assigned_id}")
-            self.is_initialized = True
-        else:
-            if len(unmatched_dets) > 0:
-                logger.debug(
-                    f"Ignoring {len(unmatched_dets)} false detections (post-initialization)"
-                )
+        # A detection without a track starts a new one. It is only reported
+        # after min_hits total hits (see below), so a single false positive
+        # cannot appear as a ball.
+        for i in unmatched_dets:
+            trk = KalmanBoxTracker(input[i, :])
+            self.trackers.append(trk)
+            logger.debug(f"Created tracker with ID {trk.id + 1}")
 
         i = len(self.trackers)
         for trk in reversed(self.trackers):
             d = trk.get_state()[0]
-            if not trk.confirmed and trk.hit_streak >= self.min_hits:
+            # Total hits, not consecutive ones: a ball in a tight rack is
+            # missed every few frames, and a streak counter would never
+            # confirm it. A false positive is short-lived and stays below
+            # min_hits.
+            if not trk.confirmed and trk.hits >= self.min_hits:
                 trk.confirmed = True
-            if (trk.time_since_update < 1) and (
-                trk.confirmed
-                or trk.hit_streak >= self.min_hits
-                or self.frame_count <= self.min_hits
+            # A track that has been reported keeps being reported while it is
+            # detected. Hiding it again until it reaches min_hits would make
+            # the ID vanish for a few frames in the middle of the video.
+            if trk.time_since_update < 1 and (
+                trk.confirmed or trk.reported or self.frame_count <= self.min_hits
             ):
+                trk.reported = True
                 ret.append(np.concatenate((d, [trk.id + 1])).reshape(1, -1))
 
             i -= 1
 
             if trk.time_since_update > self.max_age:
-                deleted_id = trk.id
                 self.trackers.pop(i)
-                self.blacklisted_ids.add(deleted_id)
-                logger.info(f"Deleted and blacklisted tracker ID {deleted_id}")
+                logger.debug(f"Deleted tracker ID {trk.id + 1}")
 
         logger.debug(f"SORT UPDATED: {ret}")
 
