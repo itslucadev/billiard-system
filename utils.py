@@ -40,6 +40,8 @@ def cloth_mask(frame: np.ndarray, lightness_weight: float = 0.5) -> np.ndarray:
     diff[..., 0] *= lightness_weight
     distance = np.sqrt((diff**2).sum(axis=2))
 
-    distance8 = cv.GaussianBlur(np.clip(distance * 2, 0, 255).astype(np.uint8), (9, 9), 0)
+    distance8 = cv.GaussianBlur(
+        np.clip(distance * 2, 0, 255).astype(np.uint8), (9, 9), 0
+    )
     threshold, _ = cv.threshold(distance8, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU)
     return (distance8 < threshold).astype(np.uint8) * 255
