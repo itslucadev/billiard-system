@@ -75,7 +75,8 @@ class MotionManager:
         kf.measurementNoiseCov = (
             np.eye(2, dtype=np.float32) * MovementConfig.MEASUREMENT_NOISE_COV
         )
-        kf.statePost = np.array([pos[0], pos[1], 0, 0], dtype=np.float32)
+        # Column vector: OpenCV 5 no longer treats a flat (4,) array as 4x1.
+        kf.statePost = np.array([[pos[0]], [pos[1]], [0], [0]], dtype=np.float32)
         return kf
 
     def ensure_kalman_filter(self, tracker_id: int, pos: np.ndarray):
