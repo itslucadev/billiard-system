@@ -1,137 +1,226 @@
 import logging
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import cv2 as cv
 import numpy as np
 
-from utils import find_dominant_hsv
+from config import TableConfig
+from utils import cloth_mask
 
 logger = logging.getLogger("TABLE")
 
 
 class Table:
-    def __init__(self, empty_frame: np.ndarray):
-        self.mask: Optional[np.ndarray] = None
-        self.table_contour: Optional[np.ndarray] = None
-        self.table_hull: Optional[np.ndarray] = None
-        self.table_points: Optional[np.ndarray] = None
-        self.warp_matrix: Optional[np.ndarray] = None
+    """Finds the table in an empty-table frame and maps frames to a top view.
 
+    Two quadrilaterals are detected in the camera image:
+    - outer: the outer edge of the cushions. The warp maps it to an axis-aligned
+      rectangle, plus a margin so pocket mouths stay in the frame.
+    - inner: the cushion noses, i.e. the playing surface. In warped coordinates
+      it is ``play_area``; all game logic (cushion distance, exercise positions)
+      is relative to it.
+    """
+
+    def __init__(self, empty_frame: np.ndarray):
         self.empty_frame = empty_frame
+        self.mask: Optional[np.ndarray] = None
+        self.outer_points: Optional[List[List[int]]] = None
+        self.inner_points: Optional[List[List[int]]] = None
+        # Contour points that supported each fitted edge (for debugging/visualisation)
+        self.edge_support: Dict[str, List[np.ndarray]] = {"outer": [], "inner": []}
+
+        self.warp_matrix: Optional[np.ndarray] = None
+        self.frame_size: Optional[Tuple[int, int]] = None
+        # Playing surface in warped coordinates (x0, y0, x1, y1)
+        self.play_area: Optional[Tuple[float, float, float, float]] = None
+
         self.empty_warped_frame: Optional[np.ndarray] = None
         self.last_warped_frame: Optional[np.ndarray] = None
 
-        self._initialize_from_frame()
-        self._calculate_table_points()
-        self._calculate_warp_matrix()
+        self._detect()
+        self._calculate_warp()
 
-    def _initialize_from_frame(self):
-        hsv = cv.cvtColor(self.empty_frame, cv.COLOR_BGR2HSV)
-        h, s, v = map(int, find_dominant_hsv(hsv))
-
-        # Threshold based on dominant HSV values
-        lower = np.array([max(h - 40, 0), max(s - 20, 0), max(v - 50, 0)])
-        upper = np.array([min(h + 40, 179), min(s + 20, 255), min(v + 50, 255)])
-
-        self.mask = cv.inRange(hsv, lower, upper)
-
-        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (25, 25))
-        self.mask = cv.morphologyEx(self.mask, cv.MORPH_CLOSE, kernel, iterations=5)
-        self.mask = cv.morphologyEx(self.mask, cv.MORPH_OPEN, kernel, iterations=5)
-
-        contours, _ = cv.findContours(
-            self.mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE
-        )
-        if not contours:
-            logger.warning("No contours found for table.")
-            return
-
-        self.table_contour = max(contours, key=cv.contourArea)
-
-        peri = cv.arcLength(self.table_contour, True)
-        approx = cv.approxPolyDP(self.table_contour, 0.01 * peri, True)
-        self.table_hull = cv.convexHull(approx)
-
-    def _calculate_warp_matrix(self):
-        if self.table_points is None:
-            logger.error("Table points not calculated.")
-            return
-
-        bounds = self.get_table_bounds()
-        if bounds is None:
-            logger.error("Table bounds could not be computed.")
-            return
-        width, height = bounds
-
-        dst = np.array(
-            [
-                [0, 0],
-                [width - 1, 0],
-                [width - 1, height - 1],
-                [0, height - 1],
-            ],
-            dtype=np.float32,
-        )
-        src = np.array(self.table_points, dtype=np.float32)
-        self.warp_matrix = cv.getPerspectiveTransform(src, dst)
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+    def is_ready(self) -> bool:
+        return self.warp_matrix is not None and self.play_area is not None
 
     def warp_perspective(self, frame: np.ndarray) -> np.ndarray:
-        """Applies a perspective transform to an image given four points."""
         if not self.is_ready():
             logger.error("Table not ready for warping.")
             return frame
+        return cv.warpPerspective(frame, self.warp_matrix, self.frame_size)
 
-        width, height = self.get_table_bounds()
-        warped = cv.warpPerspective(frame, self.warp_matrix, (width, height))
+    def play_size(self) -> Tuple[float, float]:
+        x0, y0, x1, y1 = self.play_area
+        return x1 - x0, y1 - y0
 
-        return warped
+    def percent_to_px(self, x: float, y: float) -> Tuple[float, float]:
+        """Exercise coordinates (percent of the playing surface) to warped px."""
+        x0, y0, _, _ = self.play_area
+        w, h = self.play_size()
+        return x0 + x / 100.0 * w, y0 + y / 100.0 * h
 
-    # ------------------------------------------------------------------
-    # Helper methods
-    # ------------------------------------------------------------------
-    def is_ready(self) -> bool:
-        return self.table_points is not None and self.warp_matrix is not None
-
-    def get_table_bounds(self) -> Optional[Tuple[int, int]]:
-        """Get table width and height."""
-        if self.table_points is None:
-            logger.error("Table points not calculated.")
-            return None
-
-        x_coords = [pt[0] for pt in self.table_points]
-        y_coords = [pt[1] for pt in self.table_points]
-        width = int(max(x_coords) - min(x_coords))
-        height = int(max(y_coords) - min(y_coords))
-        return (width, height)
+    def px_to_percent(self, x: float, y: float) -> Tuple[float, float]:
+        x0, y0, _, _ = self.play_area
+        w, h = self.play_size()
+        return (x - x0) / w * 100.0, (y - y0) / h * 100.0
 
     def distance_to_edge(self, point: np.ndarray) -> float:
-        """Calculate minimum distance from a point to the frame edge."""
-        bounds = self.get_table_bounds()
-        if bounds is None:
-            logger.error("Table bounds not calculated.")
+        """Distance from a warped point to the nearest cushion nose.
+
+        Negative when the point lies beyond a cushion line (e.g. in a pocket mouth).
+        """
+        if self.play_area is None:
+            logger.error("Play area not calculated.")
             return float("inf")
-
-        width, height = bounds
+        x0, y0, x1, y1 = self.play_area
         px, py = float(point[0]), float(point[1])
-
-        dist_to_left = px
-        dist_to_right = width - px
-        dist_to_top = py
-        dist_to_bottom = height - py
-
-        return min(dist_to_left, dist_to_right, dist_to_top, dist_to_bottom)
+        return min(px - x0, x1 - px, py - y0, y1 - py)
 
     # ------------------------------------------------------------------
-    # Internal helper
+    # Detection
     # ------------------------------------------------------------------
+    def _detect(self):
+        mask = cloth_mask(self.empty_frame)
 
-    def _calculate_table_points(self):
-        if self.table_hull is None or not self.table_hull.any():
-            return
-        hull_points = self.table_hull.squeeze()
-        lines = self._find_longest_edges(hull_points)
+        # Only open (no close): closing bridges the dark gap between cloth and
+        # glossy rail reflections and glues them to the cloth. Opening also keeps
+        # the cushion strips apart from the bed, separated by the nose shadow.
+        size = TableConfig.MASK_OPEN_KERNEL
+        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (size, size))
+        self.mask = cv.morphologyEx(
+            mask, cv.MORPH_OPEN, kernel, iterations=TableConfig.MASK_OPEN_ITERATIONS
+        )
 
-        self.table_points = self.find_intersections(lines)
+        count, labels, stats, _ = cv.connectedComponentsWithStats(self.mask)
+        if count < 2:
+            raise ValueError("No cloth found in empty-table frame.")
+
+        bed = 1 + int(np.argmax(stats[1:, cv.CC_STAT_AREA]))
+        bx, by, bw, bh = stats[bed, :4]
+        reach = TableConfig.CUSHION_SEARCH_DISTANCE
+
+        cushions = [
+            i
+            for i in range(1, count)
+            if i != bed
+            and stats[i, cv.CC_STAT_AREA] >= TableConfig.MIN_CUSHION_AREA
+            and stats[i, 0] > bx - reach
+            and stats[i, 1] > by - reach
+            and stats[i, 0] + stats[i, 2] < bx + bw + reach
+            and stats[i, 1] + stats[i, 3] < by + bh + reach
+        ]
+        if len(cushions) != 6:
+            logger.warning(f"Expected 6 cushion strips, found {len(cushions)}.")
+
+        bed_mask = (labels == bed).astype(np.uint8) * 255
+        outer_mask = np.isin(labels, [bed, *cushions]).astype(np.uint8) * 255
+        size = TableConfig.OUTER_CLOSE_KERNEL
+        outer_mask = cv.morphologyEx(
+            outer_mask,
+            cv.MORPH_CLOSE,
+            cv.getStructuringElement(cv.MORPH_ELLIPSE, (size, size)),
+        )
+
+        self.inner_points = self._fit_quadrilateral(bed_mask, "inner")
+        self.outer_points = self._fit_quadrilateral(outer_mask, "outer")
+
+    def _fit_quadrilateral(self, mask: np.ndarray, name: str) -> List[List[int]]:
+        contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_NONE)
+        contour = max(contours, key=cv.contourArea)
+        approx = cv.approxPolyDP(contour, 0.01 * cv.arcLength(contour, True), True)
+        hull = cv.convexHull(approx).squeeze()
+
+        lines = []
+        for rough in self._find_longest_edges(hull):
+            line, support = self._refine_edge(rough, contour)
+            lines.append(line)
+            self.edge_support[name].append(support)
+        return self.find_intersections(lines)
+
+    def _calculate_warp(self):
+        outer = np.array(self.outer_points, dtype=np.float32)
+        width = int(outer[:, 0].max() - outer[:, 0].min())
+        height = int(outer[:, 1].max() - outer[:, 1].min())
+        m = TableConfig.FRAME_MARGIN
+
+        dst = np.array(
+            [
+                [m, m],
+                [m + width - 1, m],
+                [m + width - 1, m + height - 1],
+                [m, m + height - 1],
+            ],
+            dtype=np.float32,
+        )
+        self.warp_matrix = cv.getPerspectiveTransform(outer, dst)
+        self.frame_size = (width + 2 * m, height + 2 * m)
+
+        inner = cv.perspectiveTransform(
+            np.array(self.inner_points, dtype=np.float32).reshape(-1, 1, 2),
+            self.warp_matrix,
+        ).reshape(-1, 2)
+        tl, tr, br, bl = inner
+        self.play_area = (
+            float((tl[0] + bl[0]) / 2),
+            float((tl[1] + tr[1]) / 2),
+            float((tr[0] + br[0]) / 2),
+            float((bl[1] + br[1]) / 2),
+        )
+        self.empty_warped_frame = self.warp_perspective(self.empty_frame)
+
+        x0, y0, x1, y1 = self.play_area
+        logger.info(
+            f"Warped frame {self.frame_size}, play area "
+            f"({x0:.0f}, {y0:.0f}, {x1:.0f}, {y1:.0f}), "
+            f"cushion widths l={x0 - m:.0f} t={y0 - m:.0f} "
+            f"r={m + width - 1 - x1:.0f} b={m + height - 1 - y1:.0f} px"
+        )
+
+    # ------------------------------------------------------------------
+    # Geometry helpers
+    # ------------------------------------------------------------------
+    def _refine_edge(self, line, contour: np.ndarray):
+        """Fit the edge line through all contour points along a rough hull edge.
+
+        A hull edge is defined by just two hull vertices, so one bump in the mask
+        tilts the whole edge. Fitting through every nearby contour point (twice,
+        with a tighter band the second time) makes it robust to such outliers.
+        """
+        pts = contour.reshape(-1, 2).astype(np.float64)
+        p1, p2 = (np.asarray(p, dtype=np.float64) for p in line)
+        length = np.linalg.norm(p2 - p1)
+        direction = (p2 - p1) / length
+        origin = p1
+
+        along = (pts - p1) @ direction
+        margin = TableConfig.EDGE_FIT_END_MARGIN * length
+        on_segment = (along > margin) & (along < length - margin)
+
+        support = None
+        for band in (TableConfig.EDGE_FIT_BAND, TableConfig.EDGE_FIT_TIGHT):
+            normal = np.array([-direction[1], direction[0]])
+            near = on_segment & (np.abs((pts - origin) @ normal) < band)
+            if near.sum() < 20:
+                break
+            support = pts[near]
+            vx, vy, x0, y0 = cv.fitLine(
+                support.astype(np.float32), cv.DIST_HUBER, 0, 0.01, 0.01
+            ).ravel()
+            direction = np.array([vx, vy], dtype=np.float64)
+            origin = np.array([x0, y0], dtype=np.float64)
+
+        if support is None:
+            logger.warning("Edge refinement failed, using rough hull edge.")
+            return line, np.empty((0, 2))
+
+        fitted = (
+            (origin - direction * length).tolist(),
+            (origin + direction * length).tolist(),
+        )
+        return fitted, support
 
     def _find_longest_edges(
         self, hull_points: np.ndarray

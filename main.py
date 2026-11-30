@@ -44,6 +44,7 @@ coloredlogs.DEFAULT_DATE_FORMAT = "%H:%M:%S"
 VIDEO_PATH = Path("assets/!exercises/0002/success_2.mp4")
 EMPTY_FRAME = cv.imread("assets/table_gray.png")
 
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Billiard System Video Processing")
     parser.add_argument(
@@ -94,7 +95,6 @@ def main():
             level="INFO",
             fmt="%(asctime)s %(levelname)s %(name)s: %(message)s",
         )
-    
 
     # downsampling = DownsamplingStrategy(enabled=True)
     # ball_detector = OpenCVBallDetectionStrategy(downsampling=downsampling)

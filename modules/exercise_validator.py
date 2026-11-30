@@ -45,16 +45,12 @@ class ExerciseValidator:
 
         logger.info("Initializing ball ID mapping from exercise setup...")
 
-        table_bounds = self.table.get_table_bounds()
-        if table_bounds is None:
-            raise ExerciseSetupError("Table bounds not available")
-
-        table_width, table_height = table_bounds
+        if not self.table.is_ready():
+            raise ExerciseSetupError("Table not ready")
 
         for ball in balls:
             if ball.tracker_id is not None:
-                normalized_x = (ball.x / table_width) * 100.0
-                normalized_y = (ball.y / table_height) * 100.0
+                normalized_x, normalized_y = self.table.px_to_percent(ball.x, ball.y)
                 logger.info(
                     f"Tracker ID {ball.tracker_id}: "
                     f"normalized=({normalized_x:.1f}, {normalized_y:.1f}) "
@@ -265,8 +261,7 @@ class ExerciseValidator:
                 scaled_center_x, scaled_center_y = self._scale_position(
                     center["x"], center["y"]
                 )
-                table_bounds = self.table.get_table_bounds()
-                scaled_radius = (radius / 100.0) * min(table_bounds)
+                scaled_radius = (radius / 100.0) * min(self.table.play_size())
 
                 if not self._point_in_circle(
                     final_position,
@@ -284,16 +279,9 @@ class ExerciseValidator:
         return True
 
     def _scale_position(self, x: float, y: float) -> Tuple[float, float]:
-        table_bounds = self.table.get_table_bounds()
-        if table_bounds is None:
-            raise ExerciseSetupError("Table bounds not available")
-
-        table_width, table_height = table_bounds
-
-        scaled_x = (x / 100.0) * table_width
-        scaled_y = (y / 100.0) * table_height
-
-        return scaled_x, scaled_y
+        if not self.table.is_ready():
+            raise ExerciseSetupError("Table not ready")
+        return self.table.percent_to_px(x, y)
 
     def _point_in_polygon(
         self, point: np.ndarray, polygon_points: List[Tuple[float, float]]
