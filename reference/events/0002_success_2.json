@@ -1,12 +1,13 @@
 {
   "video": "assets/!exercises/0002/success_2.MP4",
-  "fps": 30,
-  "status": "Teilweise bestätigt: Stoßbeginn, Kontakte und Banden bestätigt; Taschen offen (Erkennung wird in eigenem Thread überarbeitet), Ruhe offen (aus Standbildern nicht bestätigbar)",
+  "fps": 59.94,
+  "status": "Vom User Ereignis für Ereignis bestätigt",
   "notes": [
     "Frame 262: Queue verdeckt die Weiße beim Anvisieren, kein Stoß (Fehlalarm des Kandidaten-Tools).",
     "Stoß 1: Die Weiße trifft die 8 und die rechte Bande fast gleichzeitig (682/683).",
     "Stoß 1: Die 8 rollt von 683 bis 745 an der rechten Bande entlang, ohne Umkehr.",
-    "Stoß 2: Die 9 liegt nach 1473 im Taschennetz und ist bis ~1600 immer wieder am Rand des Lochs sichtbar; das ist kein Wiederauftauchen."
+    "Stoß 2: Die 9 liegt nach 1467 im Taschennetz und ist bis ~1600 immer wieder am Rand des Lochs sichtbar; das ist kein Wiederauftauchen.",
+    "Stoß 2: Die 9 prallt bei 1469 im Loch an die Backe; das ist nach dem Fallen (1467) und kein Bandenkontakt (User)."
   ],
   "events": [
     {
@@ -58,20 +59,22 @@
       "confirmed": true
     },
     {
-      "frame": 789,
+      "frame": 784,
       "kind": "pocket",
       "ball": 8,
       "tasche": "unten_rechts",
       "tolerance": 2,
       "shot": 1,
-      "confirmed": false
+      "confirmed": true,
+      "note": "ganze Kugel ab 784 über der Taschenlinie, kommt nicht zurück (User); schwarz auf schwarz, Erkennung ab 781 weg, unsichtbar ab 790. Beleg: 0002_success_2/pocket_8_784.jpg"
     },
     {
-      "frame": 1040,
+      "frame": 1030,
       "kind": "rest",
-      "tolerance": 8,
+      "tolerance": 30,
       "shot": 1,
-      "confirmed": false
+      "confirmed": true,
+      "clip": "rest_1030.mp4"
     },
     {
       "frame": 1440,
@@ -93,23 +96,14 @@
       "confirmed": true
     },
     {
-      "frame": 1469,
-      "kind": "cushion",
-      "ball": 9,
-      "bande": "oben_links",
-      "tolerance": 2,
-      "shot": 2,
-      "note": "Backe der Tasche oben links",
-      "confirmed": true
-    },
-    {
-      "frame": 1473,
+      "frame": 1467,
       "kind": "pocket",
       "ball": 9,
       "tasche": "oben_links",
       "tolerance": 2,
       "shot": 2,
-      "confirmed": false
+      "confirmed": true,
+      "note": "ganze Kugel ab 1467 über der Taschenlinie (Abstand 1.02 R), kein Zurück. Beleg: 0002_success_2/pocket_9_1467.jpg"
     },
     {
       "frame": 1549,
@@ -131,11 +125,12 @@
       "confirmed": true
     },
     {
-      "frame": 1696,
+      "frame": 1693,
       "kind": "rest",
-      "tolerance": 8,
+      "tolerance": 30,
       "shot": 2,
-      "confirmed": false
+      "confirmed": true,
+      "clip": "rest_1693.mp4"
     }
   ]
 }

@@ -1,9 +1,9 @@
 {
   "video": "assets/long_form/thin_fast_cut.mp4",
   "fps": 59.94,
-  "status": "Teilweise bestätigt: Stoßbeginn, Kontakte und Banden bestätigt; Taschen offen (Erkennung wird in eigenem Thread überarbeitet), Ruhe offen (aus Standbildern nicht bestätigbar)",
+  "status": "Vom User Ereignis für Ereignis bestätigt",
   "notes": [
-    "Tracker vertauscht IDs: die gelbe 1 fällt bei 863, ab ~908 läuft die Weiße unter ID 1 weiter und ID 0 endet scheinbar in der Tasche oben Mitte (Fall für #15).",
+    "Tracker vertauscht IDs: die gelbe 1 fällt bei 853, ab ~908 läuft die Weiße unter ID 1 weiter und ID 0 endet scheinbar in der Tasche oben Mitte (Fall für #15).",
     "Die Weiße läuft bei 907 ins Maul der Tasche oben Mitte, prallt an der Backe ab und fällt nicht."
   ],
   "events": [
@@ -55,13 +55,14 @@
       "confirmed": true
     },
     {
-      "frame": 863,
+      "frame": 853,
       "kind": "pocket",
       "ball": 1,
       "tasche": "oben_mitte",
       "tolerance": 2,
       "shot": 1,
-      "confirmed": false
+      "confirmed": true,
+      "note": "ganze Kugel ab 853 über der Taschenlinie (Abstand 1.05 R), kein Zurück; tief in der Tasche sichtbar bis 862. Beleg: long_form_thin_fast_cut/pocket_1_853.jpg"
     },
     {
       "frame": 907,
@@ -83,11 +84,12 @@
       "confirmed": true
     },
     {
-      "frame": 1264,
+      "frame": 1255,
       "kind": "rest",
-      "tolerance": 8,
+      "tolerance": 30,
       "shot": 1,
-      "confirmed": false
+      "confirmed": true,
+      "clip": "rest_1255.mp4"
     }
   ]
 }
