@@ -24,6 +24,10 @@ _Vermeiden_: Ruhezustand, Snapshot
 Keine Kugel auf dem Tisch bewegt sich 1 s lang. Eingelochte Kugeln zählen nicht mit. Das Ende eines Stoßes ist der Beginn dieser Sekunde.
 _Vermeiden_: stationary, Stillstand
 
+**Bewegungsabschnitt**:
+Die Zeit von der ersten Bewegung nach einer Stellung bis zur nächsten Ruhe. Erst im Nachhinein steht fest, ob er ein Stoß, ein Versetzen oder beides ist.
+_Vermeiden_: Episode, Segment
+
 **Ereignis**:
 Etwas, das während eines Stoßes an bestimmten Kugeln passiert: Stoßbeginn, Kugel-Kugel-Kontakt, Bandenkontakt, Kugel fällt in eine Tasche.
 _Vermeiden_: Hit, Event
