@@ -1,0 +1,141 @@
+{
+  "video": "assets/!exercises/0002/success_2.MP4",
+  "fps": 30,
+  "status": "Teilweise bestätigt: Stoßbeginn, Kontakte und Banden bestätigt; Taschen offen (Erkennung wird in eigenem Thread überarbeitet), Ruhe offen (aus Standbildern nicht bestätigbar)",
+  "notes": [
+    "Frame 262: Queue verdeckt die Weiße beim Anvisieren, kein Stoß (Fehlalarm des Kandidaten-Tools).",
+    "Stoß 1: Die Weiße trifft die 8 und die rechte Bande fast gleichzeitig (682/683).",
+    "Stoß 1: Die 8 rollt von 683 bis 745 an der rechten Bande entlang, ohne Umkehr.",
+    "Stoß 2: Die 9 liegt nach 1473 im Taschennetz und ist bis ~1600 immer wieder am Rand des Lochs sichtbar; das ist kein Wiederauftauchen."
+  ],
+  "events": [
+    {
+      "frame": 665,
+      "kind": "cue_strike",
+      "ball": 0,
+      "tolerance": 1,
+      "shot": 1,
+      "confirmed": true
+    },
+    {
+      "frame": 682,
+      "kind": "ball_contact",
+      "balls": [
+        0,
+        8
+      ],
+      "tolerance": 1,
+      "shot": 1,
+      "confirmed": true
+    },
+    {
+      "frame": 683,
+      "kind": "cushion",
+      "ball": 0,
+      "bande": "fuss",
+      "tolerance": 1,
+      "shot": 1,
+      "confirmed": true
+    },
+    {
+      "frame": 747,
+      "kind": "cushion",
+      "ball": 8,
+      "bande": "unten_rechts",
+      "tolerance": 2,
+      "shot": 1,
+      "note": "Backe der Tasche unten rechts",
+      "confirmed": true
+    },
+    {
+      "frame": 762,
+      "kind": "cushion",
+      "ball": 8,
+      "bande": "fuss",
+      "tolerance": 3,
+      "shot": 1,
+      "note": "Backe der Tasche unten rechts, langsam im Taschenmaul",
+      "confirmed": true
+    },
+    {
+      "frame": 789,
+      "kind": "pocket",
+      "ball": 8,
+      "tasche": "unten_rechts",
+      "tolerance": 2,
+      "shot": 1,
+      "confirmed": false
+    },
+    {
+      "frame": 1040,
+      "kind": "rest",
+      "tolerance": 8,
+      "shot": 1,
+      "confirmed": false
+    },
+    {
+      "frame": 1440,
+      "kind": "cue_strike",
+      "ball": 0,
+      "tolerance": 1,
+      "shot": 2,
+      "confirmed": true
+    },
+    {
+      "frame": 1446,
+      "kind": "ball_contact",
+      "balls": [
+        0,
+        9
+      ],
+      "tolerance": 1,
+      "shot": 2,
+      "confirmed": true
+    },
+    {
+      "frame": 1469,
+      "kind": "cushion",
+      "ball": 9,
+      "bande": "oben_links",
+      "tolerance": 2,
+      "shot": 2,
+      "note": "Backe der Tasche oben links",
+      "confirmed": true
+    },
+    {
+      "frame": 1473,
+      "kind": "pocket",
+      "ball": 9,
+      "tasche": "oben_links",
+      "tolerance": 2,
+      "shot": 2,
+      "confirmed": false
+    },
+    {
+      "frame": 1549,
+      "kind": "cushion",
+      "ball": 0,
+      "bande": "kopf",
+      "tolerance": 1,
+      "shot": 2,
+      "confirmed": true
+    },
+    {
+      "frame": 1664,
+      "kind": "cushion",
+      "ball": 0,
+      "bande": "unten_links",
+      "tolerance": 3,
+      "shot": 2,
+      "note": "langsam, streift die Bande",
+      "confirmed": true
+    },
+    {
+      "frame": 1696,
+      "kind": "rest",
+      "tolerance": 8,
+      "shot": 2,
+      "confirmed": false
+    }
+  ]
+}

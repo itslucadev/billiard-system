@@ -1,0 +1,93 @@
+{
+  "video": "assets/long_form/thin_fast_cut.mp4",
+  "fps": 59.94,
+  "status": "Teilweise bestätigt: Stoßbeginn, Kontakte und Banden bestätigt; Taschen offen (Erkennung wird in eigenem Thread überarbeitet), Ruhe offen (aus Standbildern nicht bestätigbar)",
+  "notes": [
+    "Tracker vertauscht IDs: die gelbe 1 fällt bei 863, ab ~908 läuft die Weiße unter ID 1 weiter und ID 0 endet scheinbar in der Tasche oben Mitte (Fall für #15).",
+    "Die Weiße läuft bei 907 ins Maul der Tasche oben Mitte, prallt an der Backe ab und fällt nicht."
+  ],
+  "events": [
+    {
+      "frame": 763,
+      "kind": "cue_strike",
+      "ball": 0,
+      "tolerance": 1,
+      "shot": 1,
+      "confirmed": true
+    },
+    {
+      "frame": 769,
+      "kind": "ball_contact",
+      "balls": [
+        0,
+        1
+      ],
+      "tolerance": 1,
+      "shot": 1,
+      "note": "dünner Schnitt",
+      "confirmed": true
+    },
+    {
+      "frame": 784,
+      "kind": "cushion",
+      "ball": 0,
+      "bande": "fuss",
+      "tolerance": 1,
+      "shot": 1,
+      "confirmed": true
+    },
+    {
+      "frame": 796,
+      "kind": "cushion",
+      "ball": 0,
+      "bande": "unten_rechts",
+      "tolerance": 1,
+      "shot": 1,
+      "confirmed": true
+    },
+    {
+      "frame": 844,
+      "kind": "cushion",
+      "ball": 0,
+      "bande": "kopf",
+      "tolerance": 1,
+      "shot": 1,
+      "confirmed": true
+    },
+    {
+      "frame": 863,
+      "kind": "pocket",
+      "ball": 1,
+      "tasche": "oben_mitte",
+      "tolerance": 2,
+      "shot": 1,
+      "confirmed": false
+    },
+    {
+      "frame": 907,
+      "kind": "cushion",
+      "ball": 0,
+      "bande": "oben_rechts",
+      "tolerance": 1,
+      "shot": 1,
+      "note": "Backe der Tasche oben Mitte, rechts",
+      "confirmed": true
+    },
+    {
+      "frame": 1042,
+      "kind": "cushion",
+      "ball": 0,
+      "bande": "kopf",
+      "tolerance": 1,
+      "shot": 1,
+      "confirmed": true
+    },
+    {
+      "frame": 1264,
+      "kind": "rest",
+      "tolerance": 8,
+      "shot": 1,
+      "confirmed": false
+    }
+  ]
+}

@@ -1,0 +1,328 @@
+{
+  "about": "Erwartetes Übungsergebnis pro Video (Ebene 1). Siehe reference/README.md.",
+  "exercise_file_findings": {
+    "units": "Uneinheitlich: exercise_0001 und 0003 in cm (Tisch 254 x 127, x lange Seite, Ursprung oben links im Video), exercise_0002 in Prozent der Spielfläche.",
+    "exercise_0001": "Startpositionen passen nicht zum Video (Datei: Weiße (60, 123.5), Hindernisse (50, 117.78/129.22); Video: Weiße 24.6%/50%, Hindernisse 74.8%/44% und 74.8%/57%). Positionsfläche (x 0-60, y 35-65 cm) passt zu den Ergebnissen. 'bottom_short_rail' ist im Video die rechte kurze Bande.",
+    "exercise_0002": "Startpositionen passen (Prozent). Positionsfläche passt nicht: Punktreihenfolge ergibt ein überkreuztes Viereck, und keine Weiße liegt nach Stoß 1 in x 28-45 %, y 5-50 %. Gespiegelt (y 50-95 %) passt sie zu success_2 und zu success_missed_position (verfehlt), nicht zu exercise_0002_success (x 47 %).",
+    "exercise_0003": "Zieltasche (254, 0) = oben rechts passt, Ball-in-Hand-Fläche passt. Kugelpositionen passen nicht: Datei setzt eine Reihe quer in die Tischmitte (x 127), im Video liegen 1-2-3 längs an der rechten kurzen Bande (95-100 %, 50 %).",
+    "rules_missing": "exercise_0003_fail_hit_ball scheitert, weil Kugel 3 mitgetroffen wird; exercise_0003.json hat dafür keine Regel (kein no_contact).",
+    "tracking_notes": "Detektor hält die rote 3 in 0003 oft für 4 (ID 4); in 0002 success_missed_position bekommt die 9 zuerst Fallback-ID 16; kurze Geister-Tracks (IDs 2, 8, 10, 14, 16, 17) an Taschen und Händen."
+  },
+  "videos": [
+    {
+      "video": "assets/!exercises/0001/exercise_0001_fail_out_of_area.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0001/exercise_0001_fail_out_of_area.mp4",
+      "exercise": "training_exercises/exercise_0001.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 539,
+      "expected": {
+        "result": "fail",
+        "reason": "Weiße liegt nach dem Stoß außerhalb der Positionsfläche"
+      },
+      "shots": 1,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 9
+      },
+      "observed": "Weiße endet bei (58%, 48%), Fläche ist x 0-24%"
+    },
+    {
+      "video": "assets/!exercises/0001/exercise_0001_success.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0001/exercise_0001_success.mp4",
+      "exercise": "training_exercises/exercise_0001.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 560,
+      "expected": {
+        "result": "pass",
+        "reason": ""
+      },
+      "shots": 1,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 9
+      },
+      "observed": "Weiße: rechte kurze Bande, zurück, linke kurze Bande, endet bei (11%, 47%)"
+    },
+    {
+      "video": "assets/!exercises/0001/exercise_fail_hit_ball.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0001/exercise_fail_hit_ball.mp4",
+      "exercise": "training_exercises/exercise_0001.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 422,
+      "expected": {
+        "result": "fail",
+        "reason": "Weiße berührt Hinderniskugel 1"
+      },
+      "shots": 1,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 9
+      },
+      "observed": "Kugel 1 wird getroffen, endet bei (89%, 69%)"
+    },
+    {
+      "video": "assets/!exercises/0002/exercise_0002_fail_missed_ball2.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0002/exercise_0002_fail_missed_ball2.mp4",
+      "exercise": "training_exercises/exercise_0002.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 804,
+      "expected": {
+        "result": "fail",
+        "reason": "Stoß 2: Kugel 2 getroffen, aber nicht versenkt"
+      },
+      "shots": 2,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 9
+      }
+    },
+    {
+      "video": "assets/!exercises/0002/exercise_0002_fail_no_contact.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0002/exercise_0002_fail_no_contact.mp4",
+      "exercise": "training_exercises/exercise_0002.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 1142,
+      "expected": {
+        "result": "fail",
+        "reason": "Stoß 2: Weiße verfehlt Kugel 2 komplett"
+      },
+      "shots": 2,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 9
+      },
+      "observed": "Kugel 9 bewegt sich im ganzen Video nicht; Weiße wird vor Stoß 2 von Hand an die linke Bande gelegt"
+    },
+    {
+      "video": "assets/!exercises/0002/exercise_0002_success.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0002/exercise_0002_success.mp4",
+      "exercise": "training_exercises/exercise_0002.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 906,
+      "expected": {
+        "result": "pass",
+        "reason": ""
+      },
+      "shots": 2,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 9
+      }
+    },
+    {
+      "video": "assets/!exercises/0002/exercise_0002_success_missed_position.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0002/exercise_0002_success_missed_position.mp4",
+      "exercise": "training_exercises/exercise_0002.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 832,
+      "expected": {
+        "result": "fail",
+        "reason": "Stoß 1: Weiße liegt nicht in der Positionsfläche (Endposition ist Pflichtbedingung, ADR 0001)"
+      },
+      "shots": 2,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 9
+      },
+      "observed": "Weiße nach Stoß 1 bei (20%, 71%); Kugel 9 in Tasche unten_mitte"
+    },
+    {
+      "video": "assets/!exercises/0002/failed.MP4",
+      "nas": "/volume1/Billiard/assets/!exercises/0002/failed.MP4",
+      "exercise": "training_exercises/exercise_0002.json",
+      "table": "gray",
+      "empty_table": "assets/table_gray.png",
+      "fps": 59.94,
+      "frames": 1941,
+      "expected": {
+        "result": "fail",
+        "reason": "Stoß 2: Kugel 2 getroffen, aber nicht versenkt"
+      },
+      "shots": 2,
+      "balls": {
+        "cue": 0,
+        "ball1": 8,
+        "ball2": 9
+      }
+    },
+    {
+      "video": "assets/!exercises/0002/failed_missed_ball.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0002/failed_missed_ball.mp4",
+      "exercise": "training_exercises/exercise_0002.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 759,
+      "expected": {
+        "result": "fail",
+        "reason": "Stoß 2: Kugel 2 nur gestreift, nicht versenkt"
+      },
+      "shots": 2,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 9
+      }
+    },
+    {
+      "video": "assets/!exercises/0002/success.MP4",
+      "nas": "/volume1/Billiard/assets/!exercises/0002/success.MP4",
+      "exercise": "training_exercises/exercise_0002.json",
+      "table": "gray",
+      "empty_table": "assets/table_gray.png",
+      "fps": 59.94,
+      "frames": 1818,
+      "expected": {
+        "result": "pass",
+        "reason": ""
+      },
+      "shots": 2,
+      "balls": {
+        "cue": 0,
+        "ball1": 8,
+        "ball2": 9
+      }
+    },
+    {
+      "video": "assets/!exercises/0002/success_2.MP4",
+      "nas": "/volume1/Billiard/assets/!exercises/0002/success_2.MP4",
+      "exercise": "training_exercises/exercise_0002.json",
+      "table": "gray",
+      "empty_table": "assets/table_gray.png",
+      "fps": 59.94,
+      "frames": 1785,
+      "expected": {
+        "result": "pass",
+        "reason": ""
+      },
+      "shots": 2,
+      "balls": {
+        "cue": 0,
+        "ball1": 8,
+        "ball2": 9
+      },
+      "notes": "Ereignisliste: reference/events/0002_success_2.json"
+    },
+    {
+      "video": "assets/!exercises/0003/exercise_0003_fail_hit_ball.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0003/exercise_0003_fail_hit_ball.mp4",
+      "exercise": "training_exercises/exercise_0003.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 388,
+      "expected": {
+        "result": "fail",
+        "reason": "Stoß 2: Weiße trifft neben Kugel 2 auch Kugel 3, die von der Bande wegläuft"
+      },
+      "shots": 2,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 2,
+        "ball3": 3
+      }
+    },
+    {
+      "video": "assets/!exercises/0003/exercise_0003_fail_missed_ball.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0003/exercise_0003_fail_missed_ball.mp4",
+      "exercise": "training_exercises/exercise_0003.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 558,
+      "expected": {
+        "result": "fail",
+        "reason": "Stoß 2: Kugel 2 nicht versenkt"
+      },
+      "shots": 2,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 2,
+        "ball3": 3
+      }
+    },
+    {
+      "video": "assets/!exercises/0003/exercise_0003_success.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0003/exercise_0003_success.mp4",
+      "exercise": "training_exercises/exercise_0003.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 731,
+      "expected": {
+        "result": "pass",
+        "reason": ""
+      },
+      "shots": 3,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 2,
+        "ball3": 3
+      }
+    },
+    {
+      "video": "assets/!exercises/0003/exercise_0003_success2.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0003/exercise_0003_success2.mp4",
+      "exercise": "training_exercises/exercise_0003.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 935,
+      "expected": {
+        "result": "pass",
+        "reason": ""
+      },
+      "shots": 3,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 2,
+        "ball3": 3
+      }
+    },
+    {
+      "video": "assets/!exercises/0003/exercise_0003_success3.mp4",
+      "nas": "/volume1/Billiard/assets/!exercises/0003/exercise_0003_success3.mp4",
+      "exercise": "training_exercises/exercise_0003.json",
+      "table": "blue",
+      "empty_table": "assets/table.png",
+      "fps": 30,
+      "frames": 1282,
+      "expected": {
+        "result": "pass",
+        "reason": ""
+      },
+      "shots": 3,
+      "balls": {
+        "cue": 0,
+        "ball1": 1,
+        "ball2": 2,
+        "ball3": 3
+      }
+    }
+  ]
+}
