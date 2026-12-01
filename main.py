@@ -104,7 +104,7 @@ def main():
 
     # downsampling = DownsamplingStrategy(enabled=True)
     # ball_detector = OpenCVBallDetectionStrategy(downsampling=downsampling)
-    ball_detector = YOLOBallDetectionStrategy(min_confidence=0.5)
+    ball_detector = YOLOBallDetectionStrategy(min_confidence=0.15)
 
     table = Table(EMPTY_FRAME)
     tracker_state = TrackerState()

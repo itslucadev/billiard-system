@@ -16,7 +16,7 @@ class YOLOBallDetectionStrategy(BallDetectionStrategy):
     def __init__(
         self,
         model_path: str = "strategies/ball_detection/poolvision-yolo26n-detect.mlpackage",
-        min_confidence: float = 0.5,
+        min_confidence: float = 0.15,
         imgsz: int = 960,
     ):
         r"""imgsz is the long side the warped frame is resized to before inference.
@@ -63,6 +63,38 @@ class YOLOBallDetectionStrategy(BallDetectionStrategy):
             logger.error(f"Failed to load YOLO model: {e}")
             raise
 
+    @staticmethod
+    def _agnostic_nms(boxes: np.ndarray, confidences: np.ndarray, iou_threshold: float) -> List[int]:
+        """Class-independent NMS: collapse overlapping boxes regardless of
+        their predicted class, keeping the highest-scoring one. Needed because
+        the model's built-in (class-aware) NMS keeps one box per class in an
+        overlap, so a single ball labelled as several numbers yields several
+        boxes whose individual scores stay low.
+        """
+        if len(boxes) == 0:
+            return []
+        order = sorted(range(len(boxes)), key=lambda i: float(confidences[i]), reverse=True)
+        keep: List[int] = []
+        for i in order:
+            if all(
+                YOLOBallDetectionStrategy._iou(boxes[i], boxes[j]) < iou_threshold
+                for j in keep
+            ):
+                keep.append(i)
+        return keep
+
+    @staticmethod
+    def _iou(a: np.ndarray, b: np.ndarray) -> float:
+        x1 = max(a[0], b[0])
+        y1 = max(a[1], b[1])
+        x2 = min(a[2], b[2])
+        y2 = min(a[3], b[3])
+        inter = max(0.0, x2 - x1) * max(0.0, y2 - y1)
+        area_a = max(0.0, a[2] - a[0]) * max(0.0, a[3] - a[1])
+        area_b = max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+        union = area_a + area_b - inter
+        return inter / union if union > 0 else 0.0
+
     def detect(
         self,
         current_frame: np.ndarray,
@@ -74,7 +106,8 @@ class YOLOBallDetectionStrategy(BallDetectionStrategy):
 
         try:
             results = self.model(
-                current_frame, imgsz=self.imgsz, device=self.device, verbose=False
+                current_frame, imgsz=self.imgsz, device=self.device, verbose=False,
+                conf=0.05,
             )
 
             balls: List[Ball] = []
@@ -85,9 +118,12 @@ class YOLOBallDetectionStrategy(BallDetectionStrategy):
                     confidences = result.boxes.conf.cpu().numpy()
                     class_ids = result.boxes.cls.cpu().numpy()
 
-                    for i, (box, conf, class_id) in enumerate(
-                        zip(boxes, confidences, class_ids)
-                    ):
+                    keep = self._agnostic_nms(boxes, confidences, 0.5)
+                    boxes = boxes[keep]
+                    confidences = confidences[keep]
+                    class_ids = class_ids[keep]
+
+                    for box, conf, class_id in zip(boxes, confidences, class_ids):
                         x1, y1, x2, y2 = box
 
                         center_x = int((x1 + x2) / 2)
