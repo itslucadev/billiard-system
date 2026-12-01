@@ -31,7 +31,7 @@ class Ball:
         return hash((self.x, self.y, self.radius, self.tracker_id, self.motion))
 
     def __repr__(self):
-        return f"Ball {self.tracker_id}(\nx={self.x}, y={self.y}, r={self.radius}, {'Class ID: ' + str(self.class_id) if self.class_id else ''}, \n{self.motion}\n)"
+        return f"Ball {self.tracker_id}(\nx={self.x}, y={self.y}, r={self.radius}, {'Class ID: ' + str(self.class_id) if self.class_id is not None else ''}, \n{self.motion}\n)"
 
     @property
     def center(self) -> np.ndarray:
@@ -72,7 +72,7 @@ class Ball:
             confidence=np.array(
                 [ball.confidence or 1.0 for ball in balls], dtype=float
             ),
-            class_id=np.array([ball.class_id or -1 for ball in balls], dtype=int),
+            class_id=np.array([-1 if ball.class_id is None else ball.class_id for ball in balls], dtype=int),
             tracker_id=np.array([ball.tracker_id or -1 for ball in balls], dtype=int),
             data={
                 "radius": np.array([ball.radius for ball in balls], dtype=float),

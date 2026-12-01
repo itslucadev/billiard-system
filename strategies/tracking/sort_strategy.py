@@ -42,6 +42,11 @@ logger = logging.getLogger("SORT")
 
 np.random.seed(0)
 
+# A track's ball number counts only when at least this share of its
+# confidence-weighted class votes agree. Below that the detector is unsure
+# which ball it is, and handing it another track's ID would be a guess.
+MIN_CLASS_SHARE = 0.6
+
 
 class KalmanBoxTracker(object):
     count = 0
@@ -85,13 +90,30 @@ class KalmanBoxTracker(object):
         self.age = 0
         self.confirmed = False
         self.reported = False
+        # Confidence-weighted votes for the detector's ball number.
+        self.class_votes = {}
 
-    def update(self, bbox):
+    def update(self, bbox, class_id=None):
         self.time_since_update = 0
         self.history = []
         self.hits += 1
         self.hit_streak += 1
         self.kf.update(convert_bbox_to_z(bbox))
+        self.vote(class_id, bbox[4])
+
+    def vote(self, class_id, confidence):
+        if class_id is not None:
+            self.class_votes[class_id] = self.class_votes.get(class_id, 0.0) + confidence
+
+    def ball_class(self):
+        """The ball number most detections agree on, or None if they disagree."""
+        total = sum(self.class_votes.values())
+        if total == 0:
+            return None
+        best = max(self.class_votes, key=self.class_votes.get)
+        if self.class_votes[best] / total < MIN_CLASS_SHARE:
+            return None
+        return best
 
     def predict(self):
         if (self.kf.x[6] + self.kf.x[2]) <= 0:
@@ -228,8 +250,14 @@ class SortTrackingStrategy(TrackingStrategy):
     frames are reported from the start, and once a track has been reported it
     stays reported on every frame it is detected, so an ID never disappears
     and comes back. A track that misses more than max_age frames is deleted;
-    a ball that appears later gets a new ID rather than reviving the track of
-    a ball that has left the table.
+    a ball that appears later is never matched to it by position, so a false
+    detection near a lost ball cannot revive it.
+
+    Each ball on the table is unique, so a ball keeps its ID across a gap
+    through its number: when a new track is confirmed and the detector agrees
+    it is the same ball number as a reported track that is currently missing
+    (still alive or already deleted), it takes over that ID. This covers a
+    ball moved by hand, e.g. the cue ball placed after the break or a scratch.
     """
 
     def __init__(
@@ -249,11 +277,14 @@ class SortTrackingStrategy(TrackingStrategy):
         self.max_match_distance = max_match_distance
         self.trackers = []
         self.frame_count = 0
+        # Ball number -> ID of a reported track that has been deleted.
+        self.lost_ids = {}
 
     def update(
         self, balls: List[Ball], frame: np.ndarray, tracker: TrackerState
     ) -> Detections:
         input = self._to_sort_input(balls)
+        class_ids = [b.class_id for b in balls]
 
         self.frame_count += 1
 
@@ -283,25 +314,29 @@ class SortTrackingStrategy(TrackingStrategy):
         )
 
         for m in matched:
-            self.trackers[m[1]].update(input[m[0], :])
+            self.trackers[m[1]].update(input[m[0], :], class_ids[m[0]])
 
         # A detection without a track starts a new one. It is only reported
         # after min_hits total hits (see below), so a single false positive
         # cannot appear as a ball.
         for i in unmatched_dets:
             trk = KalmanBoxTracker(input[i, :])
+            trk.vote(class_ids[i], input[i, 4])
             self.trackers.append(trk)
             logger.debug(f"Created tracker with ID {trk.id + 1}")
+
+        # Total hits, not consecutive ones: a ball in a tight rack is missed
+        # every few frames, and a streak counter would never confirm it. A
+        # false positive is short-lived and stays below min_hits.
+        for trk in list(self.trackers):
+            if not trk.confirmed and trk.hits >= self.min_hits:
+                trk.confirmed = True
+                if not trk.reported:
+                    self._reclaim_id(trk)
 
         i = len(self.trackers)
         for trk in reversed(self.trackers):
             d = trk.get_state()[0]
-            # Total hits, not consecutive ones: a ball in a tight rack is
-            # missed every few frames, and a streak counter would never
-            # confirm it. A false positive is short-lived and stays below
-            # min_hits.
-            if not trk.confirmed and trk.hits >= self.min_hits:
-                trk.confirmed = True
             # A track that has been reported keeps being reported while it is
             # detected. Hiding it again until it reaches min_hits would make
             # the ID vanish for a few frames in the middle of the video.
@@ -315,6 +350,9 @@ class SortTrackingStrategy(TrackingStrategy):
 
             if trk.time_since_update > self.max_age:
                 self.trackers.pop(i)
+                ball_class = trk.ball_class()
+                if trk.reported and ball_class is not None:
+                    self.lost_ids[ball_class] = trk.id
                 logger.debug(f"Deleted tracker ID {trk.id + 1}")
 
         logger.debug(f"SORT UPDATED: {ret}")
@@ -327,6 +365,29 @@ class SortTrackingStrategy(TrackingStrategy):
         detections = self._sort_tracks_to_balls(tracks, balls)
 
         return detections
+
+    def _reclaim_id(self, trk: KalmanBoxTracker) -> None:
+        """Give a newly confirmed track the ID of the same ball if it went missing."""
+        ball_class = trk.ball_class()
+        if ball_class is None:
+            return
+        for other in self.trackers:
+            if (
+                other is not trk
+                and other.reported
+                and other.time_since_update > 0
+                and other.ball_class() == ball_class
+            ):
+                self.trackers.remove(other)
+                self._take_id(trk, other.id)
+                return
+        if ball_class in self.lost_ids:
+            self._take_id(trk, self.lost_ids.pop(ball_class))
+
+    @staticmethod
+    def _take_id(trk: KalmanBoxTracker, ball_id: int) -> None:
+        logger.debug(f"Tracker ID {trk.id + 1} is ball ID {ball_id + 1} again")
+        trk.id = ball_id
 
     def _sort_tracks_to_balls(
         self,
