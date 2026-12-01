@@ -35,6 +35,51 @@ _Vermeiden_: Teleport, Reposition
 **Press**:
 Zwei Kugeln liegen so, dass sie sich berühren. Wird eine davon gestoßen, dürfen beide zugleich losrollen.
 
+## Tisch
+
+**Spielfläche**:
+Die Fläche innerhalb der Banden, auf der die Kugeln rollen. Alle Tische sind 9-Fuß-Tische mit 254 × 127 cm. Positionen in Übungen stehen in cm auf der Spielfläche: Tisch liegend, Kopfende links, Ursprung oben links, x nach rechts, y nach unten.
+_Vermeiden_: Play Area, Prozent
+
+**Tasche**:
+Eine der 6 Öffnungen: oben links, oben Mitte, oben rechts, unten links, unten Mitte, unten rechts.
+_Vermeiden_: Pocket, Loch
+
+**Bande**:
+Eines der 6 Bandenstücke zwischen den Taschen: oben links, oben rechts, unten links, unten rechts, Kopf (links), Fuß (rechts).
+_Vermeiden_: Rail, Cushion
+
+**Kugel**:
+Jede Kugel hat 57,2 mm Durchmesser. Zwei Kugeln berühren sich, wenn ihre Mittelpunkte 57,2 mm auseinander liegen.
+
+## Übungen
+
+**Übung**:
+Eine Folge von Stößen mit Aufbau und Bedingungen. Jeder Schritt der Übung ist genau ein Stoß.
+_Vermeiden_: Exercise, Episode
+
+**Aufbau**:
+Die Sollpositionen der Rollen vor dem ersten Stoß. Liegt eine Kugel mehr als 5 cm daneben oder fehlt, heißt das „Aufbau abweichend“; bewertet wird trotzdem, mit Vermerk.
+_Vermeiden_: Setup
+
+**Versuch**:
+Ein Durchlauf einer Übung vom Aufbau bis zu ihrem Ende: bestanden, nicht bestanden (beim ersten nicht bestandenen Stoß), nicht bewertet (bei einem gestörten oder unvollständigen Stoß oder fehlenden Stößen) oder abgebrochen (der Spieler baut neu auf). Jeder Versuch hat sein eigenes Ergebnis.
+_Vermeiden_: Durchgang, Run, Attempt
+
+**Ball in Hand**:
+Regel für einen Stoß: Der Spielball darf vorher in einen Bereich gelegt werden. Das Hinlegen ist Versetzen. Ohne Bereich gilt der ganze Tisch.
+
+**Rolle**:
+Der Name, unter dem eine Übung eine Kugel anspricht, etwa Spielball, Ziel 1 oder Hindernis 1. Beim Start bekommt jede Rolle die echte Kugel, die an ihrer Sollposition liegt. Eine feste Kugelnummer ist optional.
+_Vermeiden_: Ball-ID, target_ball
+
+**Bedingung**:
+Eine prüfbare Aussage über einen Stoß: eingelocht, nicht eingelocht, Kontakt, kein Kontakt, erster Kontakt, Endposition. Eine optionale Bedingung zählt nicht für „bestanden“.
+_Vermeiden_: Goal, Constraint
+
+**Bestanden**:
+Ein Stoß ist bestanden, wenn alle nicht-optionalen Bedingungen erfüllt sind; ein Versuch, wenn alle Stöße der Übung bestanden sind. Es gibt keine Regeln außer denen in der Übungsdatei.
+
 ## Zustand eines Stoßes
 
 **Gestörter Stoß**:
