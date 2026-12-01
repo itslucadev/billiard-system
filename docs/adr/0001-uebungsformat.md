@@ -81,5 +81,5 @@ Positionen im Beispiel sind Platzhalter. Ist `spielball` nicht im Aufbau, ist es
 
 ## Offen
 
-- Wie Taschen und Banden im Kamerabild gefunden werden: [#12](https://github.com/itslucadev/billiard-system/issues/12).
+- Wie Taschen und Banden im Kamerabild gefunden werden: entschieden in [ADR 0002](0002-taschen-und-banden.md).
 - Umstellung von Dateien und Validator: nach der Karte.

@@ -49,6 +49,10 @@ _Vermeiden_: Pocket, Loch
 Eines der 6 Bandenstücke zwischen den Taschen: oben links, oben rechts, unten links, unten rechts, Kopf (links), Fuß (rechts).
 _Vermeiden_: Rail, Cushion
 
+**Backe**:
+Das schräge Ende einer Bande am Taschenmaul. Gehört zur angrenzenden Bande: ein Treffer an der Backe ist ein Bandenkontakt.
+_Vermeiden_: Jaw
+
 **Kugel**:
 Jede Kugel hat 57,2 mm Durchmesser. Zwei Kugeln berühren sich, wenn ihre Mittelpunkte 57,2 mm auseinander liegen.
 
